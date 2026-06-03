@@ -12,6 +12,14 @@ from sklearn.preprocessing import StandardScaler
 from ui.sidebar import render_sidebar
 from ui.plots import GROUP_SCALE, PALETTE, boxplot_with_ticks, boxplot_vertical, apply_theme
 
+# Configuración de página
+st.set_page_config(
+    page_title="Comparación entre Grupos", 
+    page_icon="🧠", 
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
 # Raíz del repo
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw"
@@ -21,16 +29,22 @@ st.title("Group Comparison (CTL vs Hypoxia)")
 render_sidebar(show_calibration=True)
 apply_theme(st)
 
-# --- Funciones Estadísticas (Sin cambios) ---
+# --- Funciones Estadísticas (Refactorizadas) ---
 def run_comparison_test(a: np.ndarray, b: np.ndarray, alpha: float = 0.05) -> dict:
     """
     Realiza una comparación estadística robusta entre dos grupos (a y b).
-    Comprueba Normalidad (Shapiro) -> Elige Welch (normal) o Mann-Whitney (no normal).
+    Comprueba Normalidad (Shapiro) e Igualdad de Varianzas (Levene) para elegir
+    el test paramétrico adecuado (Student o Welch), o recurre a Mann-Whitney (no paramétrico).
+    Calcula siempre el t-test de Student como valor de referencia.
     """
     results = {
         'test_name': None, 'comparison_target': None, 'stat_label': None, 
-        'stat': np.nan, 'p_value': np.nan, 'is_a_normal': False, 
-        'is_b_normal': False, 'message': None, 'n_a': a.size, 'n_b': b.size
+        'stat': np.nan, 'p_value': np.nan, 
+        'shapiro_a_stat': np.nan, 'shapiro_a_p': np.nan, 'is_a_normal': False, 
+        'shapiro_b_stat': np.nan, 'shapiro_b_p': np.nan, 'is_b_normal': False,
+        'levene_stat': np.nan, 'levene_p': np.nan, 'equal_variances': False,
+        'student_t_stat': np.nan, 'student_t_p': np.nan, 
+        'message': None, 'n_a': a.size, 'n_b': b.size
     }
     # Manejar casos borde
     if a.size < 3 or b.size < 3:
@@ -41,18 +55,56 @@ def run_comparison_test(a: np.ndarray, b: np.ndarray, alpha: float = 0.05) -> di
     # Test de Normalidad
     if a_var > 1e-10:
         try:
-            _, shapiro_a_p = stats.shapiro(a); results['is_a_normal'] = shapiro_a_p > alpha
-        except stats.common.ShapiroError: results['is_a_normal'] = False
+            shapiro_a_stat, shapiro_a_p = stats.shapiro(a)
+            results['shapiro_a_stat'] = float(shapiro_a_stat)
+            results['shapiro_a_p'] = float(shapiro_a_p)
+            results['is_a_normal'] = shapiro_a_p > alpha
+        except stats.common.ShapiroError:
+            results['is_a_normal'] = False
     if b_var > 1e-10:
         try:
-            _, shapiro_b_p = stats.shapiro(b); results['is_b_normal'] = shapiro_b_p > alpha
-        except stats.common.ShapiroError: results['is_b_normal'] = False
+            shapiro_b_stat, shapiro_b_p = stats.shapiro(b)
+            results['shapiro_b_stat'] = float(shapiro_b_stat)
+            results['shapiro_b_p'] = float(shapiro_b_p)
+            results['is_b_normal'] = shapiro_b_p > alpha
+        except stats.common.ShapiroError:
+            results['is_b_normal'] = False
+
+    # Test de Igualdad de Varianzas (Levene)
+    if results['is_a_normal'] and results['is_b_normal'] and a_var > 1e-10 and b_var > 1e-10:
+        try:
+            levene_stat, levene_p = stats.levene(a, b)
+            results['levene_stat'] = float(levene_stat)
+            results['levene_p'] = float(levene_p)
+            results['equal_variances'] = levene_p > alpha
+        except Exception:
+            results['equal_variances'] = False
+
+    # Calcular siempre Student t-test como referencia
+    try:
+        t_stat, t_p = stats.ttest_ind(a, b, equal_var=True, nan_policy='omit')
+        results['student_t_stat'] = float(t_stat)
+        results['student_t_p'] = float(t_p)
+    except Exception:
+        pass
     
-    # Elegir Test
+    # Elegir Test Principal
     if results['is_a_normal'] and results['is_b_normal']:
-        # Paramétrico: Welch's t-test
-        results.update({'test_name': "Test t de Welch", 'comparison_target': "medias", 'stat_label': 't'})
-        stat, p_value = stats.ttest_ind(a, b, equal_var=False, nan_policy='omit')
+        if results['equal_variances']:
+            # Paramétrico: Student's t-test (varianzas iguales)
+            results.update({'test_name': "Test t de Student (varianzas iguales)", 'comparison_target': "medias", 'stat_label': 't'})
+            results['stat'] = results['student_t_stat']
+            results['p_value'] = results['student_t_p']
+        else:
+            # Paramétrico: Welch's t-test (varianzas desiguales)
+            results.update({'test_name': "Test t de Welch (varianzas desiguales)", 'comparison_target': "medias", 'stat_label': 't'})
+            try:
+                stat, p_value = stats.ttest_ind(a, b, equal_var=False, nan_policy='omit')
+                results['stat'] = float(stat)
+                results['p_value'] = float(p_value)
+            except Exception:
+                results['stat'] = results['student_t_stat']
+                results['p_value'] = results['student_t_p']
     else:
         # No Paramétrico: Mann-Whitney U
         results.update({'test_name': "U de Mann-Whitney", 'comparison_target': "medianas", 'stat_label': 'U'})
@@ -60,11 +112,11 @@ def run_comparison_test(a: np.ndarray, b: np.ndarray, alpha: float = 0.05) -> di
             if a_var < 1e-10 and b_var < 1e-10 and np.mean(a) == np.mean(b):
                  stat, p_value = np.nan, 1.0; results['message'] = "Datos idénticos."
             else:
-                stat, p_value = stats.mannwhitneyu(a, b, alternative='two-sided')
+                 stat, p_value = stats.mannwhitneyu(a, b, alternative='two-sided')
         except ValueError as e:
             results['message'] = f"Error: {e}"; stat, p_value = np.nan, np.nan
+        results['stat'] = float(stat); results['p_value'] = float(p_value)
     
-    results['stat'] = float(stat); results['p_value'] = float(p_value)
     return results
 
 def format_test_results(results: dict) -> str:
@@ -76,16 +128,214 @@ def format_test_results(results: dict) -> str:
     p_display = f"p={p_value:.3g}" if p_value >= 0.001 else "p < 0.001"
     
     report_str = (
-        f"**Test (sobre N por preparado):** {results['test_name']} (comparando {results['comparison_target']}). "
+        f"**Test de comparación:** {results['test_name']} (comparando {results['comparison_target']}). "
         f"**{results['stat_label']}={results['stat']:.2f}, {p_display}** "
         f"*(N(CTL)={results['n_a']}, N(Hip)={results['n_b']})*"
     )
     return report_str
 
+def render_normality_explanation(results: dict):
+    """Muestra los detalles de las pruebas de normalidad (Shapiro-Wilk) y homogeneidad de varianzas (Levene), y explica la elección del test."""
+    if results.get('message') or pd.isna(results['p_value']):
+        return
+    
+    with st.expander("🔍 Detalles de Decisiones Estadísticas (Normalidad, Homocedasticidad y Student)"):
+        col1, col2 = st.columns(2)
+        with col1:
+            st.markdown("**Test de Normalidad (Shapiro-Wilk):**")
+            if not pd.isna(results['shapiro_a_p']):
+                norm_a = "✅ Normal" if results['is_a_normal'] else "❌ No Normal"
+                st.markdown(f"- **CTL**: $W = {results['shapiro_a_stat']:.4f}$, $p = {results['shapiro_a_p']:.4g}$ ({norm_a})")
+            else:
+                st.markdown("- **CTL**: Sin variación suficiente para testear normalidad.")
+                
+            if not pd.isna(results['shapiro_b_p']):
+                norm_b = "✅ Normal" if results['is_b_normal'] else "❌ No Normal"
+                st.markdown(f"- **Hypoxia**: $W = {results['shapiro_b_stat']:.4f}$, $p = {results['shapiro_b_p']:.4g}$ ({norm_b})")
+            else:
+                st.markdown("- **Hypoxia**: Sin variación suficiente para testear normalidad.")
+                
+        with col2:
+            st.markdown("**Test de Homogeneidad de Varianzas (Levene):**")
+            if not pd.isna(results['levene_p']):
+                var_status = "✅ Homogéneas (Varianzas Iguales)" if results['equal_variances'] else "❌ Heterogéneas (Varianzas Desiguales)"
+                st.markdown(f"- Estadístico: $F = {results['levene_stat']:.4f}$")
+                st.markdown(f"- p-valor: $p = {results['levene_p']:.4g}$ ({var_status})")
+            else:
+                st.markdown("- No se requirió testear varianzas (datos no normales o insuficientes).")
+        
+        st.markdown("---")
+        
+        # Explicar la decisión
+        if results['is_a_normal'] and results['is_b_normal']:
+            if results['equal_variances']:
+                st.markdown(
+                    "**Prueba Seleccionada:** **Test t de Student tradicional** (Paramétrico).\n\n"
+                    "*¿Por qué es correcto?* Ambos grupos siguen una distribución normal ($p > 0.05$ en Shapiro-Wilk) "
+                    "y sus varianzas son homogéneas ($p > 0.05$ en Levene). Bajo estas condiciones, es óptimo y matemáticamente correcto "
+                    "utilizar el t-test clásico de Student para comparar las medias."
+                )
+            else:
+                st.markdown(
+                    "**Prueba Seleccionada:** **Test t de Welch** (Paramétrico con corrección por varianzas desiguales).\n\n"
+                    "*¿Por qué es correcto?* Ambos grupos siguen una distribución normal, pero sus varianzas son significativamente diferentes "
+                    "($p \\le 0.05$ en Levene). El test de Welch es la alternativa recomendada porque no asume varianzas iguales, "
+                    "evitando falsos positivos asociados a la heterocedasticidad."
+                )
+        else:
+            reasons = []
+            if not results['is_a_normal']:
+                reasons.append("el grupo CTL no es normal")
+            if not results['is_b_normal']:
+                reasons.append("el grupo Hypoxia no es normal")
+            reasons_str = " y ".join(reasons)
+            
+            st.markdown(
+                f"**Prueba Seleccionada:** **U de Mann-Whitney** (No Paramétrico).\n\n"
+                f"*¿Por qué es correcto?* Se utilizó porque {reasons_str} ($p \\le 0.05$ en Shapiro-Wilk), "
+                "lo que invalida el supuesto de distribución normal requerido para las pruebas t paramétricas. "
+                "El test U de Mann-Whitney compara medianas y rangos de forma robusta sin asumir normalidad."
+            )
+        
+        # Test t de Student como Referencia adicional
+        if results['test_name'] != "Test t de Student (varianzas iguales)":
+            st.markdown("---")
+            st.markdown("**📊 Valor de Referencia - Test t de Student Tradicional:**")
+            if not pd.isna(results['student_t_p']):
+                p_ref = results['student_t_p']
+                p_ref_display = f"p = {p_ref:.4g}" if p_ref >= 0.001 else "p < 0.001"
+                sig_ref = "🔴 (Diferencia significativa)" if p_ref < 0.05 else "⚪ (No significativa)"
+                st.markdown(
+                    f"- Estadístico: $t = {results['student_t_stat']:.4f}$  \n"
+                    f"- p-valor: ${p_ref_display}$  {sig_ref}  \n"
+                    f"**Nota metodológica:** El test t de Student tradicional asume normalidad y homocedasticidad. "
+                    f"Se provee aquí como dato informativo de comparación para contraste científico."
+                )
+            else:
+                st.markdown("- No se pudo calcular el t-test de Student de referencia.")
+
+
 def _download_df_button(df: pd.DataFrame, filename_base: str, label: str = "Descargar CSV"):
     """Crea un botón de descarga para un DataFrame."""
     csv = df.to_csv(index=False).encode("utf-8")
     st.download_button(label=label, data=csv, file_name=f"{filename_base}.csv", mime="text/csv")
+
+def run_pointwise_comparison(df_curves: pd.DataFrame, level: str, alpha: float = 0.05) -> pd.DataFrame:
+    """
+    Realiza una comparación punto a punto (micra a micra) entre CTL y Hypoxia para curvas de Sholl.
+    Aplica Shapiro-Wilk para normalidad en cada radio y selecciona Welch o Mann-Whitney.
+    Luego aplica corrección FDR (Benjamini-Hochberg).
+    """
+    if level == "Por Individuo (Animal)":
+        df_sholl = df_curves.groupby(['group', 'individual', 'radius_um'])['intersections'].mean().reset_index()
+    else:
+        df_sholl = df_curves
+        
+    radii = sorted(df_sholl['radius_um'].unique())
+    p_values = []
+    test_names = []
+    valid_radii = []
+    ctl_means = []
+    hyp_means = []
+    
+    for r in radii:
+        ctl_vals = df_sholl[(df_sholl['group'] == 'CTL') & (df_sholl['radius_um'] == r)]['intersections'].values
+        hyp_vals = df_sholl[(df_sholl['group'] == 'Hypoxia') & (df_sholl['radius_um'] == r)]['intersections'].values
+        
+        if len(ctl_vals) < 3 or len(hyp_vals) < 3:
+            continue
+        if np.var(ctl_vals) < 1e-10 and np.var(hyp_vals) < 1e-10:
+            continue
+            
+        ctl_means.append(np.mean(ctl_vals))
+        hyp_means.append(np.mean(hyp_vals))
+        
+        try:
+            _, p_norm_ctl = stats.shapiro(ctl_vals)
+            is_ctl_normal = p_norm_ctl > 0.05
+        except Exception:
+            is_ctl_normal = False
+            
+        try:
+            _, p_norm_hyp = stats.shapiro(hyp_vals)
+            is_hyp_normal = p_norm_hyp > 0.05
+        except Exception:
+            is_hyp_normal = False
+            
+        if is_ctl_normal and is_hyp_normal:
+            _, p_val = stats.ttest_ind(ctl_vals, hyp_vals, equal_var=False)
+            test_name = "Welch t-test"
+        else:
+            try:
+                _, p_val = stats.mannwhitneyu(ctl_vals, hyp_vals, alternative='two-sided')
+                test_name = "Mann-Whitney U"
+            except Exception:
+                continue
+                
+        p_values.append(p_val)
+        test_names.append(test_name)
+        valid_radii.append(r)
+        
+    if not p_values:
+        return pd.DataFrame()
+        
+    from statsmodels.stats.multitest import multipletests
+    reject, p_corrected, _, _ = multipletests(p_values, alpha=alpha, method='fdr_bh')
+    
+    return pd.DataFrame({
+        'radius_um': valid_radii,
+        'ctl_mean': ctl_means,
+        'hyp_mean': hyp_means,
+        'raw_p': p_values,
+        'adj_p': p_corrected,
+        'test_chosen': test_names,
+        'significant': reject
+    })
+
+def run_sholl_lme(df_curves: pd.DataFrame):
+    """
+    Ajusta un modelo de efectos mixtos lineales (LME):
+    intersections ~ group * radius_um
+    con intercepto aleatorio por 'individual'.
+    """
+    import statsmodels.formula.api as smf
+    df_lme = df_curves[['intersections', 'group', 'radius_um', 'individual']].dropna().copy()
+    
+    if df_lme['individual'].nunique() < 2:
+        return None, "Se necesitan al menos 2 individuos para ajustar efectos mixtos."
+        
+    try:
+        model = smf.mixedlm("intersections ~ group * radius_um", df_lme, groups=df_lme["individual"])
+        fit_res = model.fit()
+        return fit_res, None
+    except Exception as e:
+        return None, str(e)
+
+def group_consecutive_ranges(numbers: list[float], step: float = 0.5) -> list[str]:
+    """Agrupa radios significativos consecutivos en rangos legibles."""
+    if not numbers:
+        return []
+    numbers = sorted(numbers)
+    ranges = []
+    start = numbers[0]
+    prev = numbers[0]
+    
+    for num in numbers[1:]:
+        if np.isclose(num - prev, step):
+            prev = num
+        else:
+            if np.isclose(start, prev):
+                ranges.append(f"{start:.1f} µm")
+            else:
+                ranges.append(f"{start:.1f} - {prev:.1f} µm")
+            start = num
+            prev = num
+    if np.isclose(start, prev):
+        ranges.append(f"{start:.1f} µm")
+    else:
+        ranges.append(f"{start:.1f} - {prev:.1f} µm")
+    return ranges
+
 
 def list_raw_images(raw_dir: Path) -> list[Path]:
     """Lista todas las imágenes .tif/.tiff en los subdirectorios CTL y hip."""
@@ -373,14 +623,15 @@ else:
 st.altair_chart(chart, use_container_width=True)
 _download_df_button(df_to_plot.dropna(subset=[selected_metric]), filename_base=f"datos_grafico_{selected_metric}", label="⬇️ Descargar datos de este gráfico (CSV)")
 
-# --- 2. Test Estadístico (usando df_stats) ---
-st.markdown("**Test Estadístico (sobre promedios por individuo)**")
-if selected_metric not in df_stats.columns:
-    st.warning(f"La métrica '{selected_metric}' no se pudo agregar por individuo.")
+# --- 2. Test Estadístico (dinámico según data_source_level) ---
+test_level_label = "sobre promedios por individuo" if data_source_level == "Por Individuo (Animal)" else "sobre todas las células individuales"
+st.markdown(f"**Test Estadístico ({test_level_label})**")
+if selected_metric not in df_to_plot.columns:
+    st.warning(f"La métrica '{selected_metric}' no está disponible.")
 else:
     try:
-        a = df_stats.loc[df_stats['group']=='CTL', selected_metric].dropna().to_numpy()
-        b = df_stats.loc[df_stats['group']=='Hypoxia', selected_metric].dropna().to_numpy()
+        a = df_to_plot.loc[df_to_plot['group']=='CTL', selected_metric].dropna().to_numpy()
+        b = df_to_plot.loc[df_to_plot['group']=='Hypoxia', selected_metric].dropna().to_numpy()
         
         if a.size > 0 and b.size > 0:
             test_results = run_comparison_test(a, b)
@@ -434,6 +685,7 @@ else:
                 col_test4.metric("Significancia", p_color)
                 
                 st.markdown(reporte_stats)
+                render_normality_explanation(test_results)
         else:
             st.caption("No hay suficientes datos por individuo para ambos grupos para el test.")
     except Exception as e:
@@ -447,12 +699,38 @@ st.markdown("### 📈 Análisis de Curvas de Sholl")
 if df_sholl_curves.empty:
     st.info("No hay datos de curvas Sholl disponibles para comparar.")
 else:
-    # 1. Agregación Robusta: Promedio por individuo primero (evita pseudoreplicación)
-    # Unidad experimental = Individuo
-    df_sholl_prep = df_sholl_curves.groupby(['group', 'individual', 'radius_um'])['intersections'].mean().reset_index()
+    # 1. Selección del nivel de análisis
+    col_sholl_opt1, col_sholl_opt2 = st.columns(2)
+    with col_sholl_opt1:
+        sholl_data_level = st.radio(
+            "Nivel de análisis para las curvas de Sholl:",
+            options=["Por Individuo (Animal)", "Por Célula (Individual)"],
+            index=0,
+            horizontal=True,
+            help="Por individuo promedia primero los datos de las células de cada animal (evita pseudoreplicación). Por célula utiliza todas las células medidas como observaciones independientes."
+        )
     
-    # 2. Visualización (Media ± SEM de los individuos)
-    st.markdown("**Perfiles de Sholl (Media ± Error Estándar de los Individuos)**")
+    # Preparar datos correspondientes
+    if sholl_data_level == "Por Individuo (Animal)":
+        df_sholl_prep = df_sholl_curves.groupby(['group', 'individual', 'radius_um'])['intersections'].mean().reset_index()
+        unit_label = "individuos"
+        help_text_sem = "Media ± Error Estándar (SEM) de los Individuos"
+    else:
+        df_sholl_prep = df_sholl_curves.copy()
+        unit_label = "células"
+        help_text_sem = "Media ± Error Estándar (SEM) de las Células"
+
+    # --- Comparación Punto a Punto (FDR) ---
+    df_pointwise = run_pointwise_comparison(df_sholl_curves, sholl_data_level)
+    df_sig_only = pd.DataFrame()
+    r_step = 0.5
+    if not df_pointwise.empty:
+        df_sig_only = df_pointwise[df_pointwise['significant'] == True].copy()
+        if len(df_pointwise['radius_um']) > 1:
+            r_step = df_pointwise['radius_um'].iloc[1] - df_pointwise['radius_um'].iloc[0]
+
+    # 2. Visualización (Media ± SEM)
+    st.markdown(f"**Perfiles de Sholl ({help_text_sem})**")
     
     base = alt.Chart(df_sholl_prep).encode(
         x=alt.X('radius_um:Q', title='Radius (µm)'),
@@ -467,41 +745,139 @@ else:
         y=alt.Y('intersections:Q', title='Intersections')
     )
     
-    chart_sholl = (band + line).properties(height=400)
+    if not df_sig_only.empty:
+        df_sig_only['x_min'] = df_sig_only['radius_um'] - (r_step / 2.0)
+        df_sig_only['x_max'] = df_sig_only['radius_um'] + (r_step / 2.0)
+        
+        rects = alt.Chart(df_sig_only).mark_rect(
+            color='#ffe599', opacity=0.3
+        ).encode(
+            x='x_min:Q',
+            x2='x_max:Q',
+            y=alt.value(0),
+            y2=alt.value(400)
+        )
+        chart_sholl = (rects + band + line).properties(height=400)
+    else:
+        chart_sholl = (band + line).properties(height=400)
+        
     st.altair_chart(chart_sholl, use_container_width=True)
-    _download_df_button(df_sholl_prep, filename_base="datos_grafico_curvas_sholl", label="⬇️ Download Data for this Chart (CSV)")
+    _download_df_button(df_sholl_prep, filename_base="datos_grafico_curvas_sholl", label="⬇️ Descargar datos de curvas (CSV)")
     
+    # Mostrar resultados detallados de comparación punto a punto
+    st.markdown("#### 🔬 Comparación Detallada de las Curvas (Resolución de 1 µm)")
+    if not df_pointwise.empty:
+        sig_radii_list = df_sig_only['radius_um'].tolist()
+        if sig_radii_list:
+            ranges = group_consecutive_ranges(sig_radii_list, r_step)
+            st.success(
+                f"✅ **Diferencias significativas encontradas** (FDR $p < 0.05$) en los radios: **{', '.join(ranges)}**."
+            )
+            
+            with st.expander("🔍 Ver Tabla de Radios con Diferencias Significativas"):
+                df_disp = df_sig_only[['radius_um', 'ctl_mean', 'hyp_mean', 'raw_p', 'adj_p', 'test_chosen']].copy()
+                df_disp.columns = ['Radio (µm)', 'Media CTL', 'Media Hypoxia', 'p-valor original', 'p-valor adj (FDR)', 'Test']
+                st.dataframe(df_disp.round(4), use_container_width=True)
+        else:
+            st.info("ℹ️ **Sin diferencias significativas:** No se detectaron radios específicos con diferencias estadísticas después de aplicar la corrección por tasa de falso descubrimiento (FDR).")
+            
+        st.info(
+            "**¿Cómo funciona este análisis?**\n\n"
+            "Este análisis realiza una comparación estadística independiente en cada radio (distancia de la soma, a resolución de 0.5 µm) entre CTL y Hypoxia.\n"
+            "- **Corrección FDR (Benjamini-Hochberg):** Al realizar decenas de pruebas estadísticas simultáneas, la tasa de falsos positivos se infla. "
+            "La corrección FDR ajusta los p-valores para controlar este error.\n"
+            "- **Sombreado en el gráfico:** Las áreas en amarillo pálido en la gráfica superior marcan los radios que mostraron diferencias significativas ($p_{adj} < 0.05$)."
+        )
+    else:
+        st.caption("No hay suficientes datos de curvas Sholl para realizar comparaciones estadísticas.")
+
+    # Ajuste de Efectos Mixtos Lineales (LME)
+    with st.expander("📊 Modelo de Efectos Mixtos Lineales (LME) sobre el perfil completo", expanded=False):
+        st.markdown(
+            "El modelo de efectos mixtos lineales (LME) analiza la curva de Sholl completa (intersecciones en función del radio). "
+            "Si el nivel seleccionado es 'Por Célula', este modelo es el **estándar de oro** ya que modela al **Individuo** como un efecto aleatorio. "
+            "Esto permite analizar todas las células individualmente conservando su variabilidad, pero corrigiendo la pseudoreplicación.\n\n"
+            "Fórmula: `intersections ~ group * radius_um` con intercepto aleatorio por `individual`."
+        )
+        
+        with st.spinner("Ajustando modelo de efectos mixtos (LME)... esto puede demorar unos segundos."):
+            fit_res, err = run_sholl_lme(df_sholl_curves)
+            
+        if err:
+            st.error(f"Error al ajustar el modelo LME: {err}")
+        elif fit_res is not None:
+            params = fit_res.params
+            pvalues = fit_res.pvalues
+            bse = fit_res.bse
+            
+            df_lme_results = pd.DataFrame({
+                'Coeficiente': params,
+                'Error Estándar': bse,
+                'z': fit_res.tvalues,
+                'p-valor': pvalues
+            })
+            
+            st.markdown("**Resultados del Ajuste:**")
+            st.dataframe(df_lme_results.round(4), use_container_width=True)
+            
+            p_interaction = pvalues.get('group[T.Hypoxia]:radius_um', np.nan)
+            p_group = pvalues.get('group[T.Hypoxia]', np.nan)
+            
+            st.markdown("**Interpretación:**")
+            if not pd.isna(p_interaction):
+                if p_interaction < 0.05:
+                    st.success(
+                        f"✅ **Interacción Significativa (group[T.Hypoxia]:radius_um, p={p_interaction:.4g}):** "
+                        "La pendiente o forma de decaimiento de las intersecciones difiere significativamente entre los grupos. "
+                        "Esto demuestra que la distribución espacial de los procesos astrocíticos cambia por efecto de la hipoxia."
+                    )
+                else:
+                    st.info(
+                        f"ℹ️ **Interacción No Significativa (group[T.Hypoxia]:radius_um, p={p_interaction:.4g}):** "
+                        "No se detecta un cambio estadísticamente significativo en la forma o pendiente del decaimiento de las intersecciones."
+                    )
+            if not pd.isna(p_group):
+                if p_group < 0.05:
+                    st.success(
+                        f"✅ **Efecto de Grupo Significativo (group[T.Hypoxia], p={p_group:.4g}):** "
+                        "Hay una diferencia significativa global en el número de ramificaciones basales (cerca del soma) entre CTL y Hypoxia."
+                    )
+        else:
+            st.warning("No se pudo obtener resultados del modelo.")
+
     # 3. Estadística (Área Bajo la Curva - AUC)
     st.markdown("**Análisis Estadístico (Área Bajo la Curva - AUC)**")
     
-    # Calcular la integral (AUC) para cada individuo
+    # Calcular la integral (AUC)
     def compute_auc(group_df):
         x = group_df['radius_um'].values
         y = group_df['intersections'].values
-        # Ordenar por radio para integrar correctamente
         sort_idx = np.argsort(x)
         return np.trapz(y[sort_idx], x[sort_idx])
 
-    # Aplicar cálculo de AUC
+    # Aplicar cálculo de AUC basado en el nivel seleccionado
     auc_records = []
-    for (group, individual), df_group in df_sholl_prep.groupby(['group', 'individual']):
-        auc = compute_auc(df_group)
-        auc_records.append({'group': group, 'individual': individual, 'sholl_auc': auc})
+    if sholl_data_level == "Por Individuo (Animal)":
+        for (group, individual), df_group in df_sholl_prep.groupby(['group', 'individual']):
+            auc = compute_auc(df_group)
+            auc_records.append({'group': group, 'individual': individual, 'sholl_auc': auc})
+    else: # Por Célula
+        for (group, individual, prepared, label), df_group in df_sholl_curves.groupby(['group', 'individual', 'prepared', 'label']):
+            auc = compute_auc(df_group)
+            auc_records.append({'group': group, 'individual': individual, 'prepared': prepared, 'label': label, 'sholl_auc': auc})
         
     df_auc = pd.DataFrame(auc_records)
 
     col_auc_plot, col_auc_stats = st.columns([1, 1])
     
     with col_auc_plot:
-        # Gráfico de Boxplot del AUC
-        st.markdown("**Distribución del AUC por Grupo**")
+        st.markdown(f"**Distribución del AUC por Grupo ({sholl_data_level})**")
         chart_auc = boxplot_vertical(df_auc, 'sholl_auc', 'group', title_y="Area Under the Curve (AUC)")
         st.altair_chart(chart_auc, use_container_width=True)
-        _download_df_button(df_auc, filename_base="datos_grafico_auc_sholl", label="⬇️ Download Data for this Chart (CSV)")
+        _download_df_button(df_auc, filename_base=f"datos_grafico_auc_sholl_{sholl_data_level}", label="⬇️ Download Data for this Chart (CSV)")
 
     with col_auc_stats:
-        # Test estadístico del AUC
-        st.markdown("**Test sobre el AUC Total**")
+        st.markdown(f"**Test sobre el AUC Total ({sholl_data_level})**")
         try:
             a_auc = df_auc.loc[df_auc['group'] == 'CTL', 'sholl_auc'].dropna().to_numpy()
             b_auc = df_auc.loc[df_auc['group'] == 'Hypoxia', 'sholl_auc'].dropna().to_numpy()
@@ -529,12 +905,13 @@ else:
                         
                     st.metric("Significancia (p-valor)", p_display)
                     
-                    st.info(f"*(N(CTL)={test_auc['n_a']}, N(Hip)={test_auc['n_b']} individuos)*")
+                    st.info(f"*(N(CTL)={test_auc['n_a']}, N(Hip)={test_auc['n_b']} {unit_label})*")
+                    render_normality_explanation(test_auc)
             else:
-                st.caption("No hay suficientes datos por individuo para comparar AUC.")
+                st.caption(f"No hay suficientes datos por {unit_label} para comparar AUC.")
         except Exception as e:
             st.error(f"Error procesando estadística AUC: {e}")
-        st.caption("Verificá que los radios sean consistentes entre individuos.")
+        st.caption("Verificá que los radios sean consistentes.")
 
 st.markdown("---")
 st.markdown("### 📊 Datos Agregados y Exportación")
@@ -742,15 +1119,14 @@ else:
         points = base.mark_circle(size=30, opacity=0.3).encode(
             tooltip=tooltip_cols
         )
-
         # Elipses como contornos limpios (Sin líneas internas fantasma)
         ellipses = alt.Chart(df_ellipses).mark_line(
             strokeWidth=2, opacity=0.9
         ).encode(
-            x='PC1:Q', y='PC2:Q', 
+            x='PC1:Q', y='PC2:Q',
             color='group:N',
-            detail='group:N', # Separa líneas por grupo
-            order='order_idx:Q' # FUERZA el orden de conexión para evitar zigzags
+            detail='group:N', 
+            order='order_idx:Q' 
         )
 
         # Centroides destacados
