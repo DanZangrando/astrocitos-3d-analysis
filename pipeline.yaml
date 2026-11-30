@@ -1,0 +1,486 @@
+project: astrocitos-3d-analysis
+title: Morfología de astrocitos GFAP+ en hipoxia contra control
+question: >-
+  ¿La hipoxia cambia la morfología de los astrocitos GFAP+ respecto del control? El
+  código compara longitud de esqueleto, ramas, extremos, tortuosidad, perfil de Sholl y
+  volumen nuclear entre CTL e hipoxia. Qué resultado lo refutaría: a confirmar con
+  la persona.
+sample: >-
+  Stacks confocales de inmunofluorescencia DAPI y GFAP, en TIFF de 2 canales y 10
+  planos (data/raw). Vienen de dos tandas de inmunomarcación, "Inmuno 26-07-23" y
+  "Inmuno 01-08-23 glia limitante" (.lif), y de dos archivos "ctl 2501". Región, edad
+  y especie no figuran en el código: a confirmar.
+replicates: >-
+  44 TIFF: 23 CTL y 21 hipoxia, en 7 carpetas (4 CTL y 3 hipoxia). El código llama
+  "individuo" a la carpeta. Los nombres parecen fechas (DD-MM): a confirmar si cada
+  carpeta es un animal, una camada u otra cosa, y si las dos tandas son rodajas del mismo
+  animal.
+groups:
+  - {group: CTL 1-2, condition: CTL, folder: data/raw/CTL/CTL 1-2, preparados: 7, use: "3 de la tanda 01-08-23 y 4 de la 26-07-23"}
+  - {group: CTL 10-08, condition: CTL, folder: data/raw/CTL/CTL 10-08, preparados: 4, use: "2 y 2"}
+  - {group: CTL 25-1, condition: CTL, folder: data/raw/CTL/CTL 25-1, preparados: 5, use: "3 de la 26-07-23 y 2 'ctl 2501' sin tanda en el nombre"}
+  - {group: CTL 27-04, condition: CTL, folder: data/raw/CTL/CTL 27-04, preparados: 7, use: "4 de la 01-08-23 y 3 de la 26-07-23"}
+  - {group: hip 21-09, condition: Hipoxia, folder: data/raw/hip/hip 21-09, preparados: 7, use: "4 y 3"}
+  - {group: hip 27-07, condition: Hipoxia, folder: data/raw/hip/hip 27-07, preparados: 6, use: "2 y 4"}
+  - {group: hip 4-8, condition: Hipoxia, folder: data/raw/hip/hip 4-8, preparados: 8, use: "4 y 4"}
+channels:
+  - {name: DAPI, marker: DAPI, target: Núcleos, laser_nm: a confirmar, band_nm: a confirmar}
+  - {name: GFAP, marker: Anti-GFAP, target: Citoesqueleto de astrocitos, laser_nm: a confirmar, band_nm: a confirmar}
+channel_notes: >-
+  El código toma el canal por posición, no por láser: DAPI_CHANNEL_INDEX 0 y
+  GFAP_CHANNEL_INDEX 1 en streamlit/calibration.json. Los 44 TIFF tienen channels=2 y
+  slices=10 en la descripción ImageJ. preprocess_z_stacks.py recorta a 2 canales y
+  asume GFAP en el índice 1. Fluoróforos, láseres y bandas no están en el repo.
+metadata:
+  authority: imaging-qc
+  source: >-
+    streamlit/calibration.json, escrito a mano desde la página 01 o la barra lateral.
+    No hay image_metadata.json ni params.json por preparado.
+  observed: >-
+    calibration.json dice z 1,0071 µm, y y x 0,3788 µm, un solo valor para los 44.
+    La descripción ImageJ de los TIFF no trae spacing ni unit, porque preprocess_z_stacks.py
+    no la escribe. Falta que imaging-qc lo extraiga de los .lif originales.
+graph:
+  nodes:
+    - id: stacks_orig
+      type: imagen
+      label: Stacks originales (fuera del repo)
+      detail: >-
+        Exportados de los .lif, con más de 10 planos y quizá más de 2 canales. No están
+        en data/: a confirmar dónde viven.
+    - id: t_zsel
+      type: herramienta
+      label: Recorte a 10 planos contiguos por GFAP
+      detail: >-
+        scripts/preprocess_z_stacks.py, fuera de la app. Suma GFAP (índice 1, fijo) por
+        plano y se queda con la ventana de 10 planos contiguos de mayor suma; si el stack
+        ya tiene 10, sólo corrige los colores; si tiene menos, lo guarda igual. Recorta a 2
+        canales y escribe TIFF ImageJ ZCYX sin calibración. Su salida por defecto es
+        data/raw_z_corrected: que haya reemplazado a data/raw se deduce de que los 44 TIFF
+        tienen 10 planos, a confirmar.
+      agent: segmentation
+      skills: [scikit-image-3d, image-metadata]
+      needs: []
+      params:
+        - ventana (10 planos, fija en el código)
+        - canal para elegir (GFAP, índice 1, fijo)
+      control:
+        status: sin control
+        detail: >-
+          Elige los planos por la señal que después se mide, y el grosor queda en 10 planos
+          sin importar el paso Z. No guarda qué planos eligió ni la calibración.
+    - id: tif
+      type: imagen
+      label: TIFF de 10 planos (data/raw/{CTL,hip}/<carpeta>/*.tif)
+      detail: >-
+        44 archivos, 2 canales × 10 planos. El grupo sale de la ruta: "/hip/" es Hypoxia y
+        todo lo demás es CTL. Cada TIFF es un preparado; su salida va a data/processed/<stem>/.
+    - {id: dapi, type: canal, label: DAPI, detail: "Índice 0 (DAPI_CHANNEL_INDEX)"}
+    - {id: gfap, type: canal, label: GFAP, detail: "Índice 1 (GFAP_CHANNEL_INDEX)"}
+    - id: t_calib
+      type: herramienta
+      label: Calibración global manual (página 01)
+      detail: >-
+        read_calibration_from_tiff lee OME-XML, el spacing ImageJ y las etiquetas de
+        resolución de la imagen elegida, sólo como sugerencia. La persona escribe z, y y x
+        a mano, y se guardan en streamlit/calibration.json, que usan todos los pasos y
+        todos los preparados. La barra lateral también lo edita, con 0,38 µm por defecto
+        en los tres ejes.
+      agent: imaging-qc
+      skills: [image-metadata, ome-tiff]
+      needs: []
+      params:
+        - z (1,0071 µm; por defecto 1,0 en el código)
+        - y y x (0,3788 µm; por defecto 0,3 en el código)
+        - DAPI_CHANNEL_INDEX (0)
+        - GFAP_CHANNEL_INDEX (1)
+      control:
+        status: sin control
+        detail: >-
+          Un valor tecleado para los 44, sin comparar contra la cabecera de cada .lif. La
+          página avisa si Y o X valen 1,0, nada más.
+    - id: calib
+      type: dato
+      label: calibration.json
+      detail: >-
+        Escala y todos los parámetros del pipeline, globales. Se sobrescribe cada vez que
+        se guarda desde una página: no queda registro de con qué valores corrió cada
+        preparado.
+    - id: t_otsu
+      type: herramienta
+      label: Otsu global en DAPI 3D (paso 01)
+      detail: >-
+        pipeline.run_otsu_and_save. threshold_otsu sobre todo el volumen DAPI del
+        preparado; DAPI > umbral. Se usa para enmascarar la entrada de Cellpose y para
+        definir el fondo de GFAP en el paso 03.
+      agent: segmentation
+      skills: [scikit-image-3d]
+      needs: [canales]
+      params: []
+      control:
+        status: sin control
+        detail: >-
+          La página 02 muestra la fracción de vóxeles sobre el umbral. Sin otra comprobación.
+    - {id: m_otsu, type: mascara, label: 01_otsu_mask.tif, detail: "Binaria 3D, uint8"}
+    - id: t_cellpose
+      type: herramienta
+      label: Cellpose 3D en DAPI (paso 02)
+      detail: >-
+        pipeline.run_cellpose_and_save. DAPI con 0 fuera de la máscara de Otsu;
+        CellposeModel con el modelo por defecto de la versión instalada (requirements dice
+        cellpose 4.0.6), do_3D=True, z_axis=0, diameter=NUCLEUS_DIAMETER. No pasa
+        anisotropía: Z (1,0071 µm) y XY (0,3788 µm) se tratan igual. Si falla la GPU, usa CPU.
+      agent: segmentation
+      skills: [cellpose]
+      needs: [canales]
+      params:
+        - NUCLEUS_DIAMETER (40 en calibration.json; 30 por defecto; la UI lo rotula en px)
+        - CELLPOSE_USE_GPU (true)
+      control:
+        status: sin control
+        detail: >-
+          Sin verdad de núcleos ni revisión. La página 02 informa el máximo label como
+          número de núcleos.
+    - {id: m_nuc, type: mascara, label: 02_cellpose_mask.tif, detail: "Etiquetas 3D de núcleos, uint16"}
+    - id: t_filtro
+      type: herramienta
+      label: Filtro de candidatos por GFAP perinuclear y borde (paso 03a)
+      detail: >-
+        pipeline.run_filter_and_save. Fondo de GFAP = media y DE de los vóxeles de GFAP
+        fuera de la máscara de Otsu de DAPI, por preparado. Umbral = media + k·DE. Por
+        núcleo, cáscara = dilatación con un elipsoide de SHELL_RADIUS_UM (3, 8 y 8 vóxeles
+        en Z, Y y X con la calibración actual) menos el núcleo, en 3D; incluye lo que haya
+        alrededor, otros núcleos también. Es candidato si la media de GFAP en la cáscara
+        supera el umbral y el centroide está a BORDER_FILTER_UM o más de los bordes XY.
+        Los excluidos no se guardan como máscara, sólo como fila en el CSV.
+      agent: segmentation
+      skills: [scikit-image-3d]
+      needs: [voxel, canales]
+      params:
+        - SHELL_RADIUS_UM (3 µm usado; 2 por defecto)
+        - GFAP_STD_DEV_THRESHOLD (0,6 DE usado; 3 por defecto)
+        - BORDER_FILTER_UM (40 µm usado; 0 por defecto en el código, SHOLL_MAX_RADIUS_UM o 40 en la UI)
+        - PROJECTION_2D_METHOD (max, para la vista 2D)
+      control:
+        status: sin control
+        detail: >-
+          Sin revisión de candidatos ni ciego a la condición. En los CSV de data/processed
+          (sin params.json que diga con qué corrió): 14116 núcleos y 1636 candidatos en 44
+          preparados; el candidato más cercano a un borde está a 40,01 µm, coherente con 40.
+    - id: m_cand
+      type: mascara
+      label: 03_gfap_filtered_mask.tif
+      detail: >-
+        Etiquetas 3D de los candidatos, más 03_gfap_filtered_mask_2d.tif (label más
+        frecuente en Z por píxel), sólo para ver.
+    - id: d_nucmet
+      type: dato
+      label: 03_nucleus_metrics.csv
+      detail: >-
+        Una fila por núcleo de Cellpose: nucleus_volume_um3, nucleus_sphericity,
+        shell_gfap_mean, dist_to_border_um, is_near_border, is_astrocyte_candidate.
+    - id: t_tamano
+      type: herramienta
+      label: Filtro por volumen nuclear (paso 03b)
+      detail: >-
+        pipeline.run_size_filter_and_save. Quedan los candidatos con vóxeles ×
+        z·y·x ≥ MIN_VOLUME_UM3 (unos 277 vóxeles con la calibración actual).
+      agent: segmentation
+      skills: [scikit-image-3d]
+      needs: [voxel]
+      params:
+        - MIN_VOLUME_UM3 (40 µm³ usado; 75 por defecto)
+      control:
+        status: sin control
+        detail: >-
+          En los CSV actuales, 308 de los 1636 candidatos tienen menos de 40 µm³ y 1328
+          quedan; el menor volumen con esqueleto es 40,3 µm³, coherente con 40.
+    - {id: m_final, type: mascara, label: 04_final_astrocytes_mask.tif, detail: "Etiquetas 3D de núcleos de astrocitos finales"}
+    - id: proy_mask
+      type: preproceso
+      label: Proyección de la máscara final a 2D
+      detail: >-
+        pipeline_2d_unified.project_mask_labels_2d. Cada label ocupa los píxeles donde
+        aparece en algún plano; si dos se superponen, gana el último label. Escribe
+        04_final_astrocytes_mask_2d.tif.
+    - {id: m_final2d, type: mascara, label: 04_final_astrocytes_mask_2d.tif, detail: "Núcleos de astrocitos en 2D: semilla, centro de Sholl y contacto del esqueleto"}
+    - id: mip_gfap
+      type: preproceso
+      label: Proyección de GFAP (10 planos)
+      detail: >-
+        PROJECTION_2D_METHOD = max (la página 04 ofrece mean y sum). GFAP crudo, sin
+        restar fondo. Escribe gfap_projection_2d.tif (float32).
+    - id: t_voronoi
+      type: herramienta
+      label: Territorios Voronoi 2D y radio máximo (paso 04)
+      detail: >-
+        compute_voronoi_territories_2d. Cada píxel va al centroide nuclear más cercano, en
+        µm, entre los astrocitos finales: los núcleos excluidos no limitan territorios. La
+        separación se aplica como erosión de int(TERRITORY_EXCLUSION_UM / 0,3788) píxeles,
+        que con 0,1 µm es 0: no hay separación. Con una sola célula, el territorio es toda
+        la imagen. El dominio es el territorio ∩ un círculo de MAX_RADIUS_FROM_NUCLEUS_UM
+        alrededor del centroide. No se guarda.
+      agent: quantification
+      skills: [scikit-image-3d, scipy-stats-y-espacial]
+      needs: [voxel]
+      params:
+        - TERRITORY_EXCLUSION_UM (0,1 µm usado; 1 por defecto)
+        - MAX_RADIUS_FROM_NUCLEUS_UM (25 µm usado; 100 por defecto)
+      control:
+        status: sin control
+        detail: Sin comprobación.
+    - id: d_dominio
+      type: dato
+      label: Dominio por célula (en memoria)
+      detail: >-
+        Territorio Voronoi ∩ círculo. Sólo queda territory_area_um2 en skeletons/summary.csv,
+        que es el área del territorio sin el recorte del círculo.
+    - id: t_esqueleto
+      type: herramienta
+      label: Máscara de GFAP y esqueleto por dominio (paso 04)
+      detail: >-
+        run_unified_2d_skeleton_and_sholl. GFAP proyectado dentro del dominio; Otsu sobre
+        los píxeles del dominio (percentil 75 si falla; la célula se salta si la DE es 0).
+        Si CONNECT_SKELETON_FRAGMENTS, dilatación y cierre con un disco de
+        int(CONNECTION_RADIUS_UM / 0,3788) píxeles (1 con 0,5 µm) y vuelta al dominio.
+        skeletonize 2D. Quedan los componentes (conectividad 8) que tocan el núcleo; si
+        ninguno lo toca, el más cercano al centroide. No hay poda: NUCLEUS_CONTACT_RADIUS_UM
+        y PRUNING_MIN_VOXELS se guardan desde la página 04 pero sólo los lee
+        run_skeleton_2d_native_skan, que el runner no llama.
+      agent: quantification
+      skills: [skan, scikit-image-3d]
+      needs: [voxel]
+      params:
+        - CONNECT_SKELETON_FRAGMENTS (true)
+        - CONNECTION_RADIUS_UM (0,5 µm)
+        - umbral (Otsu por dominio, fijo en el código)
+      control:
+        status: sin control
+        detail: >-
+          Sin fantoma ni trazado manual. La página 04 abre napari con la proyección y los
+          esqueletos para mirarlos.
+    - {id: m_esq, type: mascara, label: 05_skeleton_labels_2d.tif, detail: "Esqueletos 2D etiquetados con el label del núcleo"}
+    - id: t_skan
+      type: herramienta
+      label: Métricas del esqueleto con Skan (paso 04)
+      detail: >-
+        skan.Skeleton con spacing (y, x) y summarize por célula. n_endpoints cuenta píxeles
+        de grado 1 y n_junctions píxeles de grado mayor que 2 (un cruce puede sumar varios).
+        Tortuosidad por rama = branch-distance / euclidean-distance. skeleton_length_um es
+        píxeles × √(y·x), aproximada; total_branch_length_um es la de Skan. Escribe
+        skeletons/summary.csv.
+      agent: quantification
+      skills: [skan]
+      needs: [voxel]
+      params: []
+      control:
+        status: sin control
+        detail: >-
+          Sin caso analítico. En los CSV actuales, 135 de 1328 células tienen más de un
+          componente (n_connected_components de 2 a 4).
+    - id: d_skel
+      type: dato
+      label: skeletons/summary.csv
+      detail: Una fila por astrocito final con esqueleto (1328 en los 44 preparados actuales)
+    - id: t_sholl
+      type: herramienta
+      label: Sholl 2D con Skan (paso 04)
+      detail: >-
+        skan.sholl_analysis centrado en el centroide del núcleo 2D, con radios de
+        SHOLL_MIN_RADIUS_UM a SHOLL_MAX_RADIUS_UM cada SHOLL_STEP_UM (0 a 25 cada 0,5: 51
+        radios, incluido 0). Escribe sholl_2d.csv y una copia idéntica, sholl_2d_native.csv,
+        que es la que lee la página 06. Después, por célula, sholl_summary.csv:
+        critical_radius_um es el radio del máximo muestreado (el primero si hay empate),
+        peak_intersections ese máximo y auc la integral trapezoidal de 0 a 25. Guarda
+        sholl_rings.json (y una copia) para dibujar los anillos.
+      agent: quantification
+      skills: [sholl-analysis, skan]
+      needs: [voxel]
+      params:
+        - SHOLL_MIN_RADIUS_UM (0 µm usado; 5 por defecto)
+        - SHOLL_MAX_RADIUS_UM (25 µm usado; 100 por defecto)
+        - SHOLL_STEP_UM (0,5 µm usado; 2 por defecto)
+      control:
+        status: sin control
+        detail: >-
+          Sin comparación con SNT ni con el plugin de Fiji. Los radios de los CSV actuales
+          (0 a 25 cada 0,5) coinciden con calibration.json. El dominio corta en 25 µm, el
+          mismo radio máximo de Sholl.
+    - {id: d_sholl, type: dato, label: sholl_2d_native.csv, detail: "label, radius_um, intersections; igual a sholl_2d.csv"}
+    - {id: d_sholl_sum, type: dato, label: sholl_summary.csv, detail: "critical_radius_um, peak_intersections, auc por célula"}
+    - id: t_union
+      type: herramienta
+      label: Fusión por célula y media por carpeta (página 06)
+      detail: >-
+        load_all_metrics. Por cada TIFF: group por la ruta, prepared = grupo-stem e
+        individual = nombre de la carpeta padre. Une summary.csv con sholl_summary.csv y con
+        las filas de candidatos de 03_nucleus_metrics.csv, por label, prepared, group e
+        individual (left join): df_plot, una fila por célula. df_stats es la media de
+        todas las células de cada carpeta, sin pasar por el preparado, en 21 columnas:
+        7 filas, 4 CTL y 3 hipoxia. En los CSV actuales hay 714 células CTL y 614 de
+        hipoxia. generate_report.py, fuera de la app, agrega distinto (mediana por
+        preparado) y no es este nodo.
+      agent: biostatistics
+      skills: [scipy-stats-y-espacial]
+      needs: []
+      params: []
+      control:
+        status: sin control
+        detail: Sin tests. Las tablas se descargan como metricas_por_celula y metricas_por_individuo.
+    - {id: d_celula, type: dato, label: Tabla por célula (df_plot), detail: "metricas_por_celula.csv al descargar"}
+    - {id: d_carpeta, type: dato, label: Tabla por carpeta (df_stats), detail: "metricas_por_individuo.csv al descargar; la página la llama 'por individuo (animal)'"}
+    - id: t_test
+      type: herramienta
+      label: Test por métrica, CTL contra hipoxia (página 06)
+      detail: >-
+        run_comparison_test sobre la métrica elegida entre 13 (Sholl, topología, volumen
+        nuclear). El nivel lo elige un selector. Con "Por Individuo (Animal)", por defecto,
+        cada carpeta es una observación (4 contra 3). Con "Por Célula (Individual)", cada
+        célula es una observación (714 contra 614). El preparado no se ofrece como nivel.
+        Pide al menos 3 por grupo. Shapiro-Wilk en cada grupo (α 0,05); si los dos son
+        normales, Levene y t de Student o de Welch; si no, U de Mann-Whitney a dos colas.
+        Siempre calcula también el t de Student como referencia. Sin corrección entre
+        métricas.
+      agent: biostatistics
+      skills: [scipy-stats-y-espacial]
+      needs: []
+      params:
+        - nivel (carpeta o célula; carpeta por defecto)
+        - métrica
+        - alfa (0,05, fijo)
+      control:
+        status: sin control
+        detail: Sin auditar. Lo revisa biostatistics.
+    - id: t_curvas
+      type: herramienta
+      label: Curvas de Sholl, punto a punto, LME y AUC (página 06)
+      detail: >-
+        Tres análisis sobre sholl_2d_native.csv. Punto a punto: por radio, con el nivel del
+        selector (carpeta, media de sus células en ese radio; o célula), Shapiro en cada
+        grupo y Welch si ambos son normales, si no Mann-Whitney; se saltan los radios con
+        menos de 3 por grupo o sin varianza; FDR de Benjamini-Hochberg sobre los radios
+        probados. LME: statsmodels mixedlm intersections ~ group * radius_um, con intercepto
+        aleatorio por carpeta, siempre sobre todas las filas célula × radio, sin importar el
+        selector; el radio entra lineal y ni el preparado ni la célula tienen término propio.
+        AUC: con carpeta, la integral trapezoidal de la curva media de cada carpeta (n = 4
+        contra 3); con célula, la de cada célula; después, el mismo test que el nodo anterior.
+      agent: biostatistics
+      skills: [scipy-stats-y-espacial, sholl-analysis]
+      needs: []
+      params:
+        - nivel (carpeta o célula; carpeta por defecto)
+        - alfa (0,05, fijo)
+      control:
+        status: sin control
+        detail: Sin auditar. Lo revisa biostatistics.
+    - id: t_pca
+      type: herramienta
+      label: PCA y T² de Hotelling (página 06)
+      detail: >-
+        StandardScaler y PCA de 2 componentes, ajustado con los dos grupos juntos, sobre la
+        tabla por carpeta (7 filas, por defecto) o por célula. Variables por defecto:
+        total_branch_length_um, n_endpoints, mean_branch_length_um, tortuosity_mean,
+        critical_radius_um, peak_intersections y nucleus_volume_um3; descarta filas con NaN.
+        pingouin.multivariate_ttest compara PC1 y PC2 entre grupos, con al menos 3 por grupo.
+        Dibuja elipses del 95 % y las cargas.
+      agent: biostatistics
+      skills: [scipy-stats-y-espacial]
+      needs: []
+      params:
+        - nivel (carpeta o célula; carpeta por defecto)
+        - variables
+      control:
+        status: sin control
+        detail: Sin auditar. Lo revisa biostatistics.
+    - {id: d_test, type: dato, label: Resultado por métrica (en pantalla), detail: "Test elegido, estadístico, p y n; CSV del gráfico al descargar"}
+    - {id: d_curvas, type: dato, label: Resultados de curvas (en pantalla), detail: "Radios con p ajustada < 0,05, tabla del LME y test del AUC"}
+    - {id: d_pca, type: dato, label: PCA (en pantalla), detail: "PC1 y PC2, varianza explicada, T² y p"}
+  edges:
+    - {from: stacks_orig, to: t_zsel}
+    - {from: t_zsel, to: tif}
+    - {from: tif, to: dapi}
+    - {from: tif, to: gfap}
+    - {from: tif, to: t_calib}
+    - {from: t_calib, to: calib}
+    - {from: dapi, to: t_otsu}
+    - {from: calib, to: t_otsu}
+    - {from: t_otsu, to: m_otsu}
+    - {from: dapi, to: t_cellpose}
+    - {from: m_otsu, to: t_cellpose}
+    - {from: calib, to: t_cellpose}
+    - {from: t_cellpose, to: m_nuc}
+    - {from: m_nuc, to: t_filtro}
+    - {from: gfap, to: t_filtro}
+    - {from: m_otsu, to: t_filtro}
+    - {from: calib, to: t_filtro}
+    - {from: t_filtro, to: m_cand}
+    - {from: t_filtro, to: d_nucmet}
+    - {from: m_cand, to: t_tamano}
+    - {from: calib, to: t_tamano}
+    - {from: t_tamano, to: m_final}
+    - {from: m_final, to: proy_mask}
+    - {from: proy_mask, to: m_final2d}
+    - {from: gfap, to: mip_gfap}
+    - {from: m_final2d, to: t_voronoi}
+    - {from: calib, to: t_voronoi}
+    - {from: t_voronoi, to: d_dominio}
+    - {from: d_dominio, to: t_esqueleto}
+    - {from: mip_gfap, to: t_esqueleto}
+    - {from: m_final2d, to: t_esqueleto}
+    - {from: calib, to: t_esqueleto}
+    - {from: t_esqueleto, to: m_esq}
+    - {from: m_esq, to: t_skan}
+    - {from: m_final2d, to: t_skan}
+    - {from: d_dominio, to: t_skan}
+    - {from: calib, to: t_skan}
+    - {from: t_skan, to: d_skel}
+    - {from: m_esq, to: t_sholl}
+    - {from: m_final2d, to: t_sholl}
+    - {from: calib, to: t_sholl}
+    - {from: t_sholl, to: d_sholl}
+    - {from: t_sholl, to: d_sholl_sum}
+    - {from: d_skel, to: t_union}
+    - {from: d_sholl_sum, to: t_union}
+    - {from: d_nucmet, to: t_union}
+    - {from: t_union, to: d_celula}
+    - {from: t_union, to: d_carpeta}
+    - {from: d_celula, to: t_test}
+    - {from: d_carpeta, to: t_test}
+    - {from: t_test, to: d_test}
+    - {from: d_sholl, to: t_curvas}
+    - {from: t_curvas, to: d_curvas}
+    - {from: d_celula, to: t_pca}
+    - {from: d_carpeta, to: t_pca}
+    - {from: t_pca, to: d_pca}
+measures:
+  - {name: Volumen nuclear, from: [m_nuc, d_nucmet], description: "nucleus_volume_um3: vóxeles de Cellpose × z·y·x, en µm³"}
+  - {name: Circularidad nuclear, from: [d_nucmet], description: "nucleus_sphericity: 4π·área/perímetro² de la MIP del núcleo, en 2D y tope 1, aunque se llame esfericidad"}
+  - {name: GFAP en la cáscara perinuclear, from: [gfap, d_nucmet], description: "shell_gfap_mean: media cruda de GFAP en la cáscara 3D; decide el candidato y no se compara entre grupos"}
+  - {name: Longitud total del esqueleto, from: [m_esq, d_skel], description: "total_branch_length_um: suma de branch-distance de Skan, en µm. skeleton_length_um es la aproximación por píxeles"}
+  - {name: Número de ramas, from: [d_skel], description: "n_branches: filas de summarize"}
+  - {name: Número de extremos, from: [d_skel], description: "n_endpoints: píxeles de grado 1"}
+  - {name: Número de uniones, from: [d_skel], description: "n_junctions: píxeles de grado mayor que 2"}
+  - {name: Longitud media de rama, from: [d_skel], description: "mean_branch_length_um: longitud total / ramas. También mediana, cuartiles, DE y CV de las ramas"}
+  - {name: Tortuosidad, from: [d_skel], description: "tortuosity_mean, _max y _std de branch-distance / euclidean-distance por rama"}
+  - {name: Índices de ramificación y terminación, from: [d_skel], description: "ramification_index = ramas / max(uniones, 1); termination_index = extremos / uniones"}
+  - {name: Componentes del esqueleto, from: [d_skel], description: "n_connected_components: skeleton-id distintos tras el filtro de conexión al núcleo"}
+  - {name: Área nuclear y del territorio, from: [m_final2d, d_dominio, d_skel], description: "nuclear_area_um2 en 2D y territory_area_um2 del Voronoi sin el círculo; no se comparan en la página 06"}
+  - {name: Perfil de Sholl, from: [d_sholl], description: "Intersecciones N(r) de 0 a 25 µm cada 0,5, centradas en el núcleo 2D"}
+  - {name: Pico de intersecciones, from: [d_sholl_sum], description: "peak_intersections: máximo muestreado de N(r)"}
+  - {name: Radio del pico, from: [d_sholl_sum], description: "critical_radius_um: r del máximo muestreado, sin ajuste de polinomio"}
+  - {name: Área bajo la curva de Sholl, from: [d_sholl_sum], description: "auc: integral trapezoidal de N(r) de 0 a 25 µm. En la página 06 también se recalcula por carpeta sobre la curva media"}
+oversight:
+  - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
+  - {agent: methods-evidence-reviewer, when: antes de ejecutar y al cambiar un método, checks: "Que cada paso sea riguroso según la literatura, con fuentes verificadas"}
+  - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Que se siga el pipeline, con escalas de los metadatos y controles primero"}
+  - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Si la conclusión se sostiene, con cifras recalculadas"}
+missing_controls:
+  - "Metadatos reales de cada .lif (imaging-qc): vóxel, canales, láseres, bandas, ganancia y número de planos original. Hoy la escala es un valor tecleado para los 44"
+  - "Qué es cada carpeta: animal, camada u otra cosa, y de qué animal es cada tanda de inmunomarcación"
+  - "Registro de parámetros por corrida: el README menciona params.json por preparado, pero el código no lo escribe"
+  - "Qué planos eligió preprocess_z_stacks.py en cada stack, y si se puede elegir sin mirar GFAP"
+  - "Núcleos: comparar Cellpose contra una anotación, y decidir la anisotropía Z, que hoy no se pasa"
+  - "Candidatos: revisión de una muestra, a ciegas de la condición, informando el rechazo por grupo"
+  - "Máscara de GFAP y esqueleto: un fantoma o un trazado de referencia; el Otsu por dominio no está comprobado"
+  - "Sholl: comparar con SNT o el plugin de Fiji en algunas células"
+  - "Estadística de la página 06: la revisa biostatistics"
