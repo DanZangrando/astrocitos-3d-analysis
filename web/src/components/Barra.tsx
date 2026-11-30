@@ -15,6 +15,7 @@ export const ENLACES = [
   { n: "Esqueleto y Sholl", h: "/esqueleto/" },
   { n: "Preparado", h: "/preparado/" },
   { n: "Comparación", h: "/comparacion/" },
+  { n: "Células", h: "/celulas/" },
   { n: "Corrida", h: "/corrida/" },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Download, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -132,7 +133,7 @@ function PorMetrica({ r, colores, nombres }: { r: Inferencia; colores: Record<st
           Mostrar las células (sin ellas, el eje se ajusta a los animales)
         </label>
         <PorAnimal grupos={GRUPOS} colores={colores} nombres={nombres} ejeY={`${m.etiqueta}${m.unidad ? ` (${m.unidad})` : ""}`}
-          celulas={celulas} animales={m.animales} resumen={m.por_grupo} />
+          celulas={celulas} animales={m.animales} resumen={m.por_grupo} decimales={dec(m)} />
       </div>
       <div className="text-sm space-y-2 min-w-0">
         <table className="w-full cifras">
@@ -158,7 +159,7 @@ function ShollPorAnimal({ r, colores, nombres }: { r: Inferencia; colores: Recor
     if (!porAnimal.has(c.animal)) porAnimal.set(c.animal, { grupo: c.grupo, puntos: [] });
     if (c.intersections !== null) porAnimal.get(c.animal)!.puntos.push({ x: c.radius_um, y: c.intersections });
   });
-  porAnimal.forEach((v, k) => series.push({ nombre: k, color: colores[v.grupo], puntos: v.puntos, tenue: true, ancho: 1.2 }));
+  porAnimal.forEach((v, k) => series.push({ nombre: k, rotulo: k, color: colores[v.grupo], puntos: v.puntos, tenue: true, ancho: 1.4 }));
   GRUPOS.forEach((g) => {
     const filas = s.por_grupo.filter((x) => x.grupo === g && x.media !== null);
     series.push({ nombre: `${nombres[g]}: media de ${filas[0]?.n_animales ?? 0} animales (banda: mín. a máx.)`, color: colores[g], ancho: 2.5,
@@ -318,6 +319,8 @@ export default function Comparacion() {
           {r.familia_holm.referencia_entregada.coincide ? ` El p de Holm entregado (${valorP(r.familia_holm.referencia_entregada.p_holm_todas)} en todas) coincide.` : ""}
         </p>
       </Tarjeta>
+
+      <p className="text-sm">¿Y las {fijo((d.n.CTL?.celulas ?? 0) + (d.n.Hypoxia?.celulas ?? 0), 0)} células? Qué se puede aprender de ellas sin tomarlas como réplicas, en <Link href="/celulas/" className="text-acento underline">Células</Link>.</p>
 
       {otras.length > 0 && (
         <Tarjeta titulo="Otras métricas (descriptivas, fuera de la familia)">

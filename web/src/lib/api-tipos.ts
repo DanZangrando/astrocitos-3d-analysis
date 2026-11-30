@@ -343,6 +343,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/celulas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Celulas
+         * @description Los análisis a nivel célula de ``astrocitos.celulas`` (con caché por huella). ``recalcular=true`` la ignora.
+         */
+        get: operations["ver_celulas_api_celulas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/celulas/puntos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Puntos Relacion
+         * @description Los valores crudos de cada célula para una relación de ``celulas.RELACIONES``, para dibujarlos. No calcula nada.
+         */
+        get: operations["puntos_relacion_api_celulas_puntos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{nombre}": {
         parameters: {
             query?: never;
@@ -389,6 +429,33 @@ export interface components {
             /** Nota */
             nota: string;
         };
+        /** Bootstrap */
+        Bootstrap: {
+            /** N Boot */
+            n_boot: number;
+            /** Semilla */
+            semilla: number;
+            /** Metodo */
+            metodo: string;
+            /** Estimacion */
+            estimacion: number | null;
+            /** Ic95 Bootstrap */
+            ic95_bootstrap: (number | null)[];
+            /** Ee Bootstrap */
+            ee_bootstrap: number | null;
+            /** Ic95 Welch */
+            ic95_welch: (number | null)[];
+            /** Ee Welch */
+            ee_welch: number | null;
+            /** Ancho Relativo */
+            ancho_relativo: number | null;
+            /** Remuestras De Animales Distintas */
+            remuestras_de_animales_distintas: {
+                [key: string]: number;
+            };
+            /** Nota */
+            nota: string;
+        };
         /** CampoRef */
         CampoRef: {
             /** Entregado */
@@ -422,6 +489,29 @@ export interface components {
             /** Paso */
             paso: string;
         };
+        /** CeldaPotencia */
+        CeldaPotencia: {
+            /** Animales Por Grupo */
+            animales_por_grupo: number;
+            /** Celulas Por Animal */
+            celulas_por_animal: number;
+            /** Potencia */
+            potencia: number | null;
+        };
+        /** Celulas */
+        Celulas: {
+            procedencia: components["schemas"]["ProcedenciaCelulas"];
+            /** Respuesta */
+            respuesta: string;
+            /** P Minimo Entre Grupos */
+            p_minimo_entre_grupos: number | null;
+            /** Metricas */
+            metricas: components["schemas"]["MetricaCelulas"][];
+            /** Relaciones Dentro Del Animal */
+            relaciones_dentro_del_animal: components["schemas"]["Relacion"][];
+            /** Bayesiano */
+            bayesiano: string;
+        };
         /** Comparacion */
         Comparacion: {
             metrica: components["schemas"]["Metrica"];
@@ -435,6 +525,30 @@ export interface components {
             preparados: components["schemas"]["PuntoPreparado"][];
             /** Carpetas */
             carpetas: components["schemas"]["PuntoCarpeta"][];
+        };
+        /** Componentes */
+        Componentes: {
+            /** Ajustado */
+            ajustado?: boolean | null;
+            /** Convergio */
+            convergio?: boolean | null;
+            /** Optimizador */
+            optimizador?: string | null;
+            /** Advertencias */
+            advertencias?: string[] | null;
+            /** Varianzas */
+            varianzas?: {
+                [key: string]: number | null;
+            } | null;
+            /** Icc Animal */
+            icc_animal?: number | null;
+            /** Icc Preparado */
+            icc_preparado?: number | null;
+            /** Formula */
+            formula?: string | null;
+            /** Error */
+            error?: string | null;
+            efecto_de_diseno?: components["schemas"]["EfectoDiseno"] | null;
         };
         /** Concordancia */
         Concordancia: {
@@ -466,6 +580,32 @@ export interface components {
             /** Sholl */
             sholl: number | null;
         };
+        /** ControlNegativo */
+        ControlNegativo: {
+            /** Pares */
+            pares: components["schemas"]["ParControl"][];
+            /** N Pares */
+            n_pares: number;
+            /** Significativos Mann Whitney */
+            significativos_mann_whitney: number;
+            /** Significativos T */
+            significativos_t: number;
+            /** Mediana P Mann Whitney */
+            mediana_p_mann_whitney: number | null;
+            /** Mediana P T */
+            mediana_p_t: number | null;
+            /** Esperado Si Las Celulas Fueran Replicas */
+            esperado_si_las_celulas_fueran_replicas: number | null;
+        };
+        /** Corte */
+        Corte: {
+            /** Percentil Global */
+            percentil_global: number;
+            /** Valor */
+            valor: number | null;
+            /** Criterio */
+            criterio: string;
+        };
         /** CurvaAnimal */
         CurvaAnimal: {
             /** Grupo */
@@ -494,6 +634,53 @@ export interface components {
             /** N Animales */
             n_animales: number;
         };
+        /** Decil */
+        Decil: {
+            /** Decil */
+            decil: number;
+            /** Ctl */
+            ctl: number | null;
+            /** Hip */
+            hip: number | null;
+            /** Diferencia */
+            diferencia: number | null;
+            /** Ic95 */
+            ic95: (number | null)[];
+            /** Porcentaje */
+            porcentaje: number | null;
+            /** T */
+            t?: number | null;
+        };
+        /** DecilesAnimal */
+        DecilesAnimal: {
+            /** Grupo */
+            grupo: string;
+            /** Animal */
+            animal: string;
+            /** Deciles */
+            deciles: (number | null)[];
+            /** N Celulas */
+            n_celulas: number;
+        };
+        /** Desplazamiento */
+        Desplazamiento: {
+            /** Deciles */
+            deciles: components["schemas"]["Decil"][];
+            /** Animales */
+            animales: components["schemas"]["DecilesAnimal"][];
+            test_global: components["schemas"]["TestGlobal"];
+        };
+        /** DiferenciaGl */
+        DiferenciaGl: {
+            /** Estimacion */
+            estimacion: number | null;
+            /** Ic95 */
+            ic95: (number | null)[];
+            /** Gl */
+            gl?: number | null;
+            /** P */
+            p?: number | null;
+        };
         /** DiferenciaMixto */
         DiferenciaMixto: {
             /** Estimacion */
@@ -504,6 +691,16 @@ export interface components {
             ic95: (number | null)[];
             /** P */
             p: number | null;
+        };
+        /** DiferenciaPendientes */
+        DiferenciaPendientes: {
+            /** Estimacion */
+            estimacion: number | null;
+            /** Ic95 */
+            ic95: (number | null)[];
+            /** P Welch */
+            p_welch: number | null;
+            permutacion: components["schemas"]["Permutacion"];
         };
         /** Diseno */
         Diseno: {
@@ -522,6 +719,24 @@ export interface components {
             /** Animales */
             animales: components["schemas"]["AnimalDiseno"][];
             tandas: components["schemas"]["Tandas"];
+        };
+        /** DisenoProximo */
+        DisenoProximo: {
+            efecto_observado: components["schemas"]["TablaPotencia"];
+            d_1: components["schemas"]["TablaPotencia"];
+            /** Supuestos */
+            supuestos: string;
+        };
+        /** EfectoDiseno */
+        EfectoDiseno: {
+            /** Celulas Por Animal Media */
+            celulas_por_animal_media: number | null;
+            /** Deff Animal */
+            deff_animal: number | null;
+            /** Celulas Efectivas Por Animal */
+            celulas_efectivas_por_animal: number | null;
+            /** Nota */
+            nota: string;
         };
         /** ErrorTarea */
         ErrorTarea: {
@@ -622,6 +837,19 @@ export interface components {
             pca: components["schemas"]["PCA"];
             referencia_entregada: components["schemas"]["ReferenciaEntregada"];
         };
+        /** MediaPendientes */
+        MediaPendientes: {
+            /** Estimacion */
+            estimacion: number | null;
+            /** Ic95 */
+            ic95: (number | null)[];
+            /** Gl */
+            gl?: number | null;
+            /** P */
+            p?: number | null;
+            /** Animales Con Pendiente Positiva */
+            animales_con_pendiente_positiva?: number | null;
+        };
         /** Metrica */
         Metrica: {
             /** Clave */
@@ -632,6 +860,25 @@ export interface components {
             unidad: string;
             /** Grupo */
             grupo: string;
+        };
+        /** MetricaCelulas */
+        MetricaCelulas: {
+            /** Clave */
+            clave: string;
+            /** N Animales */
+            n_animales: {
+                [key: string]: number;
+            };
+            /** N Celulas */
+            n_celulas: number;
+            /** Error */
+            error?: string | null;
+            funcion_desplazamiento?: components["schemas"]["Desplazamiento"] | null;
+            morfotipos?: components["schemas"]["Morfotipos"] | null;
+            bootstrap_jerarquico?: components["schemas"]["Bootstrap"] | null;
+            control_negativo?: components["schemas"]["ControlNegativo"] | null;
+            componentes_de_varianza?: components["schemas"]["Componentes"] | null;
+            diseno_proximo?: components["schemas"]["DisenoProximo"] | null;
         };
         /** MetricaInferencia */
         MetricaInferencia: {
@@ -700,6 +947,37 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** MixtoRelacion */
+        MixtoRelacion: {
+            /** Formula */
+            formula?: string | null;
+            /** Pendiente */
+            pendiente?: number | null;
+            /** Ee */
+            ee?: number | null;
+            /**
+             * Ic95 T
+             * @default []
+             */
+            ic95_t: (number | null)[];
+            /** Gl */
+            gl?: number | null;
+            /** Convergio */
+            convergio?: boolean | null;
+            /** Optimizador */
+            optimizador?: string | null;
+            /**
+             * Advertencias
+             * @default []
+             */
+            advertencias: string[];
+            /** De Pendiente Entre Animales */
+            de_pendiente_entre_animales?: number | null;
+            /** Ajustado */
+            ajustado?: boolean | null;
+            /** Error */
+            error?: string | null;
+        };
         /** ModeloCurva */
         ModeloCurva: {
             /** Formula */
@@ -723,6 +1001,37 @@ export interface components {
             wald_interaccion?: components["schemas"]["Wald"] | null;
             /** Error */
             error?: string | null;
+        };
+        /** MorfoAnimal */
+        MorfoAnimal: {
+            /** Grupo */
+            grupo: string;
+            /** Animal */
+            animal: string;
+            /** Proporcion Grandes */
+            proporcion_grandes: number | null;
+            /**
+             * Tercios
+             * @default []
+             */
+            tercios: (number | null)[];
+        };
+        /** Morfotipos */
+        Morfotipos: {
+            corte: components["schemas"]["Corte"];
+            /**
+             * Terciles Globales
+             * @default []
+             */
+            terciles_globales: (number | null)[];
+            /** Animales */
+            animales: components["schemas"]["MorfoAnimal"][];
+            /** Por Grupo */
+            por_grupo: {
+                [key: string]: number | null;
+            };
+            diferencia: components["schemas"]["DiferenciaGl"];
+            permutacion: components["schemas"]["Permutacion"];
         };
         /** NGrupo */
         NGrupo: {
@@ -778,6 +1087,21 @@ export interface components {
             hotelling?: components["schemas"]["Hotelling"] | null;
             /** Error */
             error?: string | null;
+        };
+        /** ParControl */
+        ParControl: {
+            /** Grupo */
+            grupo: string;
+            /** Animal 1 */
+            animal_1: string;
+            /** Animal 2 */
+            animal_2: string;
+            /** N */
+            n: number[];
+            /** P Mann Whitney */
+            p_mann_whitney: number | null;
+            /** P T */
+            p_t: number | null;
         };
         /** Parametro */
         Parametro: {
@@ -905,6 +1229,19 @@ export interface components {
             parametros: {
                 [key: string]: unknown;
             };
+        };
+        /** PendienteAnimal */
+        PendienteAnimal: {
+            /** Grupo */
+            grupo: string;
+            /** Animal */
+            animal: string;
+            /** N Celulas */
+            n_celulas: number;
+            /** Pendiente */
+            pendiente: number | null;
+            /** R */
+            r?: number | null;
         };
         /** Permutacion */
         Permutacion: {
@@ -1062,6 +1399,31 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /** ProcedenciaCelulas */
+        ProcedenciaCelulas: {
+            /** Fecha */
+            fecha: string;
+            /** Commit */
+            commit: string | null;
+            /** Astrocitos */
+            astrocitos: string;
+            /** Version Inferencia */
+            version_inferencia: string;
+            /** Huella Entradas */
+            huella_entradas: string;
+            /** Entradas */
+            entradas: string[];
+            /** Versiones */
+            versiones: {
+                [key: string]: string | null;
+            };
+            /** Version Celulas */
+            version_celulas: string;
+            /** Semilla */
+            semilla: number;
+            /** N Boot */
+            n_boot: number;
+        };
         /** PuntoCarpeta */
         PuntoCarpeta: {
             /** Grupo */
@@ -1087,6 +1449,17 @@ export interface components {
             label: number;
             /** Valor */
             valor: number;
+        };
+        /** PuntoCelulaXY */
+        PuntoCelulaXY: {
+            /** Grupo */
+            grupo: string;
+            /** Animal */
+            animal: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** PuntoPCA */
         PuntoPCA: {
@@ -1114,6 +1487,15 @@ export interface components {
             /** Valor */
             valor: number | null;
         };
+        /** PuntosRelacion */
+        PuntosRelacion: {
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+            /** Puntos */
+            puntos: components["schemas"]["PuntoCelulaXY"][];
+        };
         /** RefNodo */
         RefNodo: {
             /** Id */
@@ -1138,6 +1520,25 @@ export interface components {
             fecha: string;
             /** Fuente */
             fuente: string;
+        };
+        /** Relacion */
+        Relacion: {
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+            /** Escala */
+            escala?: string | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Por Animal
+             * @default []
+             */
+            por_animal: components["schemas"]["PendienteAnimal"][];
+            media_entre_animales?: components["schemas"]["MediaPendientes"] | null;
+            diferencia_entre_grupos?: components["schemas"]["DiferenciaPendientes"] | null;
+            mixto?: components["schemas"]["MixtoRelacion"] | null;
         };
         /** Salud */
         Salud: {
@@ -1200,6 +1601,26 @@ export interface components {
             modelos: components["schemas"]["ModeloCurva"][];
             referencia_entregada?: components["schemas"]["RefP"] | null;
         };
+        /** TablaPotencia */
+        TablaPotencia: {
+            /** Efecto */
+            efecto: number | null;
+            /** Preparados Por Animal */
+            preparados_por_animal: number;
+            /** Tabla */
+            tabla: components["schemas"]["CeldaPotencia"][];
+            /** Var Media Animal Limite */
+            var_media_animal_limite?: number | null;
+            /**
+             * Fraccion De Varianza Por Celulas
+             * @default {}
+             */
+            fraccion_de_varianza_por_celulas: {
+                [key: string]: number | null;
+            };
+            /** Definicion */
+            definicion?: string | null;
+        };
         /** Tandas */
         Tandas: {
             /** Criterio */
@@ -1240,6 +1661,17 @@ export interface components {
             inicio?: number | null;
             /** Fin */
             fin?: number | null;
+        };
+        /** TestGlobal */
+        TestGlobal: {
+            /** Estadistico */
+            estadistico: string;
+            /** Valor */
+            valor: number | null;
+            /** P Perm */
+            p_perm: number | null;
+            /** N Asignaciones */
+            n_asignaciones: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1845,6 +2277,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    ver_celulas_api_celulas_get: {
+        parameters: {
+            query?: {
+                recalcular?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Celulas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    puntos_relacion_api_celulas_puntos_get: {
+        parameters: {
+            query: {
+                x: string;
+                y: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PuntosRelacion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

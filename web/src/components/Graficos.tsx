@@ -3,7 +3,26 @@
 import { useMemo, useState } from "react";
 import { fmt } from "@/lib/api";
 
-export type Serie = { nombre: string; color: string; puntos: { x: number; y: number }[]; tenue?: boolean; ancho?: number; banda?: { x: number; y0: number; y1: number }[] };
+export type Serie = {
+  nombre: string; color: string; puntos: { x: number; y: number }[]; tenue?: boolean; ancho?: number;
+  banda?: { x: number; y0: number; y1: number }[];
+  /** Nombre visible al costado (en la columna de la derecha, a la altura del máximo de la curva). */
+  rotulo?: string;
+};
+
+/** Reparte posiciones verticales para que los rótulos no se encimen: mínimo ``gap`` entre vecinos, dentro de [lo, hi]. */
+export function separar(ys: number[], gap: number, lo: number, hi: number): number[] {
+  const orden = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  const pos = orden.map((o) => o.y);
+  for (let k = 0; k < pos.length; k++) pos[k] = Math.max(pos[k], k ? pos[k - 1] + gap : lo);
+  if (pos.length && pos[pos.length - 1] > hi) {
+    pos[pos.length - 1] = hi;
+    for (let k = pos.length - 2; k >= 0; k--) pos[k] = Math.min(pos[k], pos[k + 1] - gap);
+  }
+  const salida = new Array(ys.length);
+  orden.forEach((o, k) => { salida[o.i] = pos[k]; });
+  return salida;
+}
 
 function marcasBonitas(min: number, max: number, n = 5): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
@@ -36,37 +55,74 @@ function Ejes({ ancho, alto, m, mx, my, px, py, ejeX, ejeY, sinX = false }: {
 }
 
 /** Curvas (Sholl). Las series tenues van detrás y sin leyenda. */
-export function Lineas({ series, ejeX, ejeY, alto = 300 }: { series: Serie[]; ejeX: string; ejeY: string; alto?: number }) {
+export function Lineas({ series, ejeX, ejeY, alto = 300, marcasX }: { series: Serie[]; ejeX: string; ejeY: string; alto?: number; marcasX?: (x: number) => string }) {
+  const [foco, setFoco] = useState<string | null>(null);
   const ancho = 640;
-  const m = { i: 50, d: 12, s: 10, b: 40 };
+  const conRotulos = series.some((s) => s.rotulo);
+  const m = { i: 50, d: conRotulos ? 92 : 12, s: 10, b: 40 };
   const xs = series.flatMap((s) => s.puntos.map((p) => p.x));
-  const ys = series.flatMap((s) => [...s.puntos.map((p) => p.y), ...(s.banda ?? []).map((b) => b.y1)]);
+  const ys = series.flatMap((s) => [...s.puntos.map((p) => p.y), ...(s.banda ?? []).flatMap((b) => [b.y0, b.y1])]).filter(Number.isFinite);
   if (!xs.length) return <p className="text-sm text-gray-500">Sin datos.</p>;
   const mx = marcasBonitas(Math.min(...xs), Math.max(...xs), 6);
-  const my = marcasBonitas(0, Math.max(1, ...ys));
-  const [x0, x1, y1] = [mx[0], mx[mx.length - 1], my[my.length - 1]];
+  const my = marcasBonitas(Math.min(0, ...ys), Math.max(1, ...ys));
+  const [x0, x1, y0, y1] = [mx[0], mx[mx.length - 1], my[0], my[my.length - 1]];
   const px = (x: number) => m.i + ((x - x0) / (x1 - x0 || 1)) * (ancho - m.i - m.d);
-  const py = (y: number) => alto - m.b - (y / (y1 || 1)) * (alto - m.s - m.b);
+  const py = (y: number) => alto - m.b - ((y - y0) / (y1 - y0 || 1)) * (alto - m.s - m.b);
   const principales = series.filter((s) => !s.tenue);
+  const enLeyenda = principales.filter((s) => !s.rotulo);
+  const rotuladas = series.filter((s) => s.rotulo && s.puntos.length);
+  const picos = rotuladas.map((s) => s.puntos.reduce((a, b) => (b.y > a.y ? b : a)));
+  const yRot = separar(picos.map((p) => py(p.y)), 13, m.s + 4, alto - m.b);
+  const xRot = ancho - m.d + 6;
   return (
     <div>
-      {principales.length > 1 && (
+      {enLeyenda.length > 1 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 mb-1">
-          {principales.map((s) => <li key={s.nombre} className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ background: s.color }} aria-hidden />{s.nombre}</li>)}
+          {enLeyenda.map((s) => <li key={s.nombre} className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ background: s.color }} aria-hidden />{s.nombre}</li>)}
         </ul>
       )}
-      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}`}>
-        <Ejes {...{ ancho, alto, m, mx, my, px, py, ejeX, ejeY }} />
+      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}`} onClick={() => setFoco(null)}>
+        <Ejes {...{ ancho, alto, m, mx: marcasX ? [] : mx, my, px, py, ejeX, ejeY }} />
+        {marcasX && mx.map((v) => <text key={`x${v}`} x={px(v)} y={alto - m.b + 16} textAnchor="middle" fontSize="11" fill="#6b7280" className="cifras">{marcasX(v)}</text>)}
+        {y0 < 0 && <line x1={m.i} x2={ancho - m.d} y1={py(0)} y2={py(0)} stroke="#9ca3af" />}
         {series.filter((s) => s.banda?.length).map((s) => {
           const b = [...s.banda!].sort((a, c) => a.x - c.x);
-          const pts = [...b.map((q) => `${px(q.x)},${py(q.y1)}`), ...b.reverse().map((q) => `${px(q.x)},${py(q.y0)}`)].join(" ");
+          const pts = [...b.map((q) => `${px(q.x)},${py(q.y1)}`), ...[...b].reverse().map((q) => `${px(q.x)},${py(q.y0)}`)].join(" ");
           return <polygon key={`b${s.nombre}`} points={pts} fill={s.color} fillOpacity={0.12} stroke="none" />;
         })}
-        {[...series.filter((s) => s.tenue), ...principales].map((s, i) => (
-          <polyline key={`${s.nombre}${i}`} fill="none" stroke={s.color} strokeWidth={s.ancho ?? (s.tenue ? 1 : 2)} strokeOpacity={s.tenue ? 0.25 : 1}
-            points={[...s.puntos].sort((a, b) => a.x - b.x).map((p) => `${px(p.x)},${py(p.y)}`).join(" ")} />
+        {[...series.filter((s) => s.tenue), ...principales].map((s, i) => {
+          const pts = [...s.puntos].sort((a, b) => a.x - b.x).map((p) => `${px(p.x)},${py(p.y)}`).join(" ");
+          const activa = foco === s.nombre;
+          const opacidad = s.tenue ? (foco ? (activa ? 1 : 0.15) : s.rotulo ? 0.5 : 0.25) : 1;
+          return (
+            <g key={`${s.nombre}${i}`}>
+              <polyline fill="none" stroke={s.color} strokeWidth={activa ? 3 : s.ancho ?? (s.tenue ? 1 : 2)} strokeOpacity={opacidad} points={pts} />
+              {s.rotulo && (
+                <polyline fill="none" stroke="transparent" strokeWidth={10} points={pts} className="cursor-pointer"
+                  onPointerEnter={() => setFoco(s.nombre)} onPointerLeave={() => setFoco(null)} onClick={(e) => { e.stopPropagation(); setFoco(activa ? null : s.nombre); }}>
+                  <title>{s.rotulo}</title>
+                </polyline>
+              )}
+            </g>
+          );
+        })}
+        {rotuladas.map((s, k) => (
+          <g key={`r${s.nombre}`} className="cursor-pointer" opacity={foco && foco !== s.nombre ? 0.35 : 1}
+            onPointerEnter={() => setFoco(s.nombre)} onPointerLeave={() => setFoco(null)} onClick={(e) => { e.stopPropagation(); setFoco(foco === s.nombre ? null : s.nombre); }}>
+            <line x1={px(picos[k].x)} y1={py(picos[k].y)} x2={xRot - 2} y2={yRot[k]} stroke={s.color} strokeOpacity={0.35} strokeDasharray="2 2" />
+            <text x={xRot} y={yRot[k] + 3.5} fontSize="10" fontWeight={foco === s.nombre ? 700 : 500} fill={s.color}>{s.rotulo}</text>
+          </g>
         ))}
       </svg>
+      {conRotulos && (
+        <ul className="sm:hidden flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1" aria-label="Curvas rotuladas">
+          {rotuladas.map((s) => (
+            <li key={`l${s.nombre}`}><button type="button" onClick={() => setFoco(foco === s.nombre ? null : s.nombre)} aria-pressed={foco === s.nombre}
+              className={`rounded px-1 ${foco === s.nombre ? "bg-gray-100 font-semibold" : ""}`} style={{ color: s.color }}>{s.rotulo}</button></li>
+          ))}
+        </ul>
+      )}
+      {conRotulos && <p className="text-xs text-gray-600" aria-live="polite">{foco ? <><strong>{series.find((s) => s.nombre === foco)?.rotulo}</strong> resaltado. Tocá de nuevo o fuera de la curva para soltarlo.</> : "Cada rótulo de la derecha nombra una curva fina, a la altura de su máximo. Pasá el cursor o tocá una curva o un rótulo para resaltarla."}</p>}
     </div>
   );
 }
@@ -192,17 +248,17 @@ type ResumenGrupo = { media: number | null; ee: number | null; n: number };
  * Un punto grande por animal (la unidad experimental), sobre las células en gris, con la media del grupo ± EE entre
  * animales. Las cifras vienen de la API; acá sólo se dibujan.
  */
-export function PorAnimal({ grupos, colores, nombres, celulas, animales, resumen, ejeY }: {
+export function PorAnimal({ grupos, colores, nombres, celulas, animales, resumen, ejeY, decimales = 1 }: {
   grupos: string[]; colores: Record<string, string>; nombres: Record<string, string>;
   celulas: { grupo: string; valor: number; etiqueta: string }[]; animales: ValorAnimalG[];
-  resumen: Record<string, ResumenGrupo> | null | undefined; ejeY: string;
+  resumen: Record<string, ResumenGrupo> | null | undefined; ejeY: string; decimales?: number;
 }) {
   const [foco, setFoco] = useState<string | null>(null);
   const ancho = 640;
   const alto = 340;
   const m = { i: 56, d: 12, s: 12, b: 40 };
   const extremos = [...celulas.map((c) => c.valor), ...animales.map((a) => a.valor ?? NaN),
-    ...grupos.flatMap((g) => { const r = resumen?.[g]; return r && r.media !== null && r.ee !== null ? [r.media - r.ee, r.media + r.ee] : []; })].filter(Number.isFinite);
+    ...grupos.flatMap((g) => { const r = resumen?.[g]; return r && r.media !== null ? [r.media - (r.ee ?? 0), r.media + (r.ee ?? 0)] : []; })].filter(Number.isFinite);
   if (!extremos.length) return <p className="text-sm text-gray-500">Esta métrica no tiene valores.</p>;
   const my = marcasBonitas(Math.min(0, ...extremos), Math.max(...extremos));
   const [y0, y1] = [my[0], my[my.length - 1]];
@@ -210,36 +266,55 @@ export function PorAnimal({ grupos, colores, nombres, celulas, animales, resumen
   const banda = (ancho - m.i - m.d) / grupos.length;
   const centro = (g: string) => m.i + banda * (grupos.indexOf(g) + 0.5);
   const jitter = (s: string, amp: number) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 1000) / 1000 - 0.5) * amp; };
+  // Animales en una columna fija por grupo y su nombre al lado, repartido para que no se encime.
+  const validos = animales.filter((a) => a.valor !== null && Number.isFinite(a.valor));
+  const yRot: Record<string, number> = {};
+  grupos.forEach((g) => {
+    const deG = validos.filter((a) => a.grupo === g);
+    separar(deG.map((a) => py(a.valor as number)), 14, m.s + 4, alto - m.b - 2).forEach((y, k) => { yRot[deG[k].animal] = y; });
+  });
+  const xAnimal = (g: string) => centro(g) + banda * 0.16;
+  const tieneEE = grupos.some((g) => resumen?.[g]?.ee !== null && resumen?.[g]?.ee !== undefined);
   return (
     <div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 mb-1">
-        <li className="flex items-center gap-1.5"><svg width="10" height="10" aria-hidden><circle cx="5" cy="5" r="2.5" fill="#9ca3af" /></svg>Célula (submuestra)</li>
-        <li className="flex items-center gap-1.5"><svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="6" fill="#374151" stroke="white" /></svg>Animal (media de sus células)</li>
-        <li className="flex items-center gap-1.5"><svg width="18" height="14" aria-hidden><line x1="2" x2="16" y1="7" y2="7" stroke="#111827" strokeWidth="2.5" /><line x1="9" x2="9" y1="1" y2="13" stroke="#111827" /></svg>Media del grupo ± EE entre animales</li>
+        {celulas.length > 0 && <li className="flex items-center gap-1.5"><svg width="10" height="10" aria-hidden><circle cx="5" cy="5" r="2.5" fill="#9ca3af" /></svg>Célula (submuestra)</li>}
+        <li className="flex items-center gap-1.5"><svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="6" fill="#374151" stroke="white" /></svg>Animal, con su nombre</li>
+        <li className="flex items-center gap-1.5"><svg width="18" height="14" aria-hidden><line x1="2" x2="16" y1="7" y2="7" stroke="#111827" strokeWidth="2.5" />{tieneEE && <line x1="9" x2="9" y1="1" y2="13" stroke="#111827" />}</svg>{tieneEE ? "Media del grupo ± EE entre animales" : "Media del grupo"}</li>
       </ul>
-      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY}: un punto por animal sobre las células`}>
+      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY}: un punto por animal`} onClick={() => setFoco(null)}>
         <Ejes {...{ ancho, alto, m, mx: [], my, px: () => 0, py, ejeX: "", ejeY }} sinX />
         {grupos.map((g) => <text key={g} x={centro(g)} y={alto - m.b + 18} textAnchor="middle" fontSize="12" fontWeight="600" fill={colores[g]}>{nombres[g] ?? g}</text>)}
-        {celulas.map((c, i) => <circle key={`c${i}`} cx={centro(c.grupo) - banda * 0.12 + jitter(c.etiqueta, banda * 0.45)} cy={py(c.valor)} r={1.8} fill="#9ca3af" fillOpacity={0.35} />)}
+        {celulas.map((c, i) => <circle key={`c${i}`} cx={centro(c.grupo) - banda * 0.2 + jitter(c.etiqueta, banda * 0.36)} cy={py(c.valor)} r={1.8} fill="#9ca3af" fillOpacity={0.35} />)}
         {grupos.map((g) => {
           const r = resumen?.[g];
           if (!r || r.media === null) return null;
-          const x = centro(g) + banda * 0.3;
+          const x = centro(g) + banda * 0.04;
           return (
             <g key={`r${g}`}>
-              {r.ee !== null && <line x1={x} x2={x} y1={py(r.media - r.ee)} y2={py(r.media + r.ee)} stroke="#111827" strokeWidth={1.5} />}
-              <line x1={x - 14} x2={x + 14} y1={py(r.media)} y2={py(r.media)} stroke="#111827" strokeWidth={2.5} />
+              {r.ee !== null && r.ee !== undefined && <line x1={x} x2={x} y1={py(r.media - r.ee)} y2={py(r.media + r.ee)} stroke="#111827" strokeWidth={1.5} />}
+              <line x1={x - 12} x2={x + 12} y1={py(r.media)} y2={py(r.media)} stroke="#111827" strokeWidth={2.5} />
             </g>
           );
         })}
-        {animales.map((a) => a.valor !== null && (
-          <circle key={a.animal} cx={centro(a.grupo) + banda * 0.12 + jitter(a.animal, banda * 0.12)} cy={py(a.valor)} r={foco === a.animal ? 9 : 7.5}
-            fill={colores[a.grupo]} stroke="white" strokeWidth={1.5} onPointerEnter={() => setFoco(a.animal)} onPointerLeave={() => setFoco(null)} className="cursor-pointer">
-            <title>{`${a.animal}: ${fmt(a.valor)}`}</title>
-          </circle>
-        ))}
+        {validos.map((a) => {
+          const activo = foco === a.animal;
+          const x = xAnimal(a.grupo);
+          const y = py(a.valor as number);
+          const elegir = (e: React.MouseEvent) => { e.stopPropagation(); setFoco(activo ? null : a.animal); };
+          return (
+            <g key={a.animal} className="cursor-pointer" onPointerEnter={() => setFoco(a.animal)} onPointerLeave={() => setFoco(null)} onClick={elegir}>
+              <circle cx={x} cy={y} r={activo ? 9 : 7} fill={colores[a.grupo]} stroke="white" strokeWidth={1.5}><title>{`${a.animal}: ${fmt(a.valor, decimales)}`}</title></circle>
+              {Math.abs(yRot[a.animal] - y) > 1 && <line x1={x + 8} y1={y} x2={x + 16} y2={yRot[a.animal]} stroke={colores[a.grupo]} strokeOpacity={0.5} />}
+              <text x={x + 18} y={yRot[a.animal] + 3.5} fontSize="10.5" fontWeight={activo ? 700 : 500} fill={colores[a.grupo]}>{a.animal}</text>
+            </g>
+          );
+        })}
       </svg>
-      <p className="text-xs text-gray-600 min-h-[1.25rem]" aria-live="polite">{foco ? <><strong>{foco}</strong>: {fmt(animales.find((a) => a.animal === foco)?.valor)}</> : "Pasá el cursor por un animal para ver su valor."}</p>
+      <ul className="sm:hidden flex flex-wrap gap-x-3 gap-y-1 text-xs mt-1 cifras" aria-label="Valor de cada animal">
+        {validos.map((a) => <li key={`l${a.animal}`} style={{ color: colores[a.grupo] }}>{a.animal}: {fmt(a.valor, decimales)}</li>)}
+      </ul>
+      <p className="text-xs text-gray-600 min-h-[1.25rem]" aria-live="polite">{foco ? <><strong>{foco}</strong>: {fmt(validos.find((a) => a.animal === foco)?.valor, decimales)}</> : "Pasá el cursor o tocá un animal para ver su valor."}</p>
     </div>
   );
 }
@@ -263,12 +338,65 @@ export function Dispersion({ fondo, puntos, colores, ejeX, ejeY }: {
     <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}`}>
       <Ejes {...{ ancho, alto, m, mx, my, px, py, ejeX, ejeY }} />
       {fondo.map((p, i) => <circle key={`f${i}`} cx={px(p.x)} cy={py(p.y)} r={3} fill={colores[p.grupo]} fillOpacity={0.25} />)}
-      {puntos.map((p) => (
-        <g key={p.nombre}>
-          <circle cx={px(p.x)} cy={py(p.y)} r={7.5} fill={colores[p.grupo]} stroke="white" strokeWidth={1.5}><title>{p.nombre}</title></circle>
-          <text x={px(p.x) + 10} y={py(p.y) + 4} fontSize="10" fill="#374151">{p.nombre}</text>
-        </g>
-      ))}
+      {(() => {
+        const yl = separar(puntos.map((p) => py(p.y)), 13, m.s + 4, alto - m.b - 2);
+        return puntos.map((p, k) => (
+          <g key={p.nombre}>
+            <circle cx={px(p.x)} cy={py(p.y)} r={7.5} fill={colores[p.grupo]} stroke="white" strokeWidth={1.5}><title>{p.nombre}</title></circle>
+            {Math.abs(yl[k] - py(p.y)) > 1 && <line x1={px(p.x) + 7} y1={py(p.y)} x2={px(p.x) + 12} y2={yl[k]} stroke={colores[p.grupo]} strokeOpacity={0.5} />}
+            <text x={px(p.x) + 13} y={yl[k] + 3.5} fontSize="10" fill={colores[p.grupo]}>{p.nombre}</text>
+          </g>
+        ));
+      })()}
     </svg>
+  );
+}
+
+/** Un tono por animal dentro del color de su grupo, del más oscuro al más claro. Sólo para distinguirlos al mirar. */
+export function tono(color: string, k: number, n: number): string {
+  const c = color.replace("#", "");
+  const rgb = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const t = n > 1 ? -0.35 + (0.75 * k) / (n - 1) : 0; // de oscurecer 35 % a aclarar 40 %
+  const mezcla = rgb.map((v) => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t));
+  return `#${mezcla.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Células como puntos chicos, coloreadas por animal, con la leyenda de animales visible. */
+export function DispersionCelulas({ puntos, colorAnimal, ejeX, ejeY }: {
+  puntos: { x: number; y: number; animal: string }[]; colorAnimal: Record<string, string>; ejeX: string; ejeY: string;
+}) {
+  const [foco, setFoco] = useState<string | null>(null);
+  const ancho = 640;
+  const alto = 380;
+  const m = { i: 56, d: 12, s: 12, b: 40 };
+  if (!puntos.length) return <p className="text-sm text-gray-500">Sin células con las dos variables.</p>;
+  const xs = puntos.map((p) => p.x);
+  const ys = puntos.map((p) => p.y);
+  const mx = marcasBonitas(Math.min(0, ...xs), Math.max(...xs), 6);
+  const my = marcasBonitas(Math.min(0, ...ys), Math.max(...ys), 5);
+  const px = (x: number) => m.i + ((x - mx[0]) / (mx[mx.length - 1] - mx[0] || 1)) * (ancho - m.i - m.d);
+  const py = (y: number) => alto - m.b - ((y - my[0]) / (my[my.length - 1] - my[0] || 1)) * (alto - m.s - m.b);
+  const animales = Object.keys(colorAnimal);
+  return (
+    <div>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs mb-1">
+        {animales.map((a) => (
+          <li key={a}>
+            <button type="button" aria-pressed={foco === a} onClick={() => setFoco(foco === a ? null : a)} onPointerEnter={() => setFoco(a)} onPointerLeave={() => setFoco(null)}
+              className={`inline-flex items-center gap-1.5 rounded px-1 ${foco === a ? "bg-gray-100 font-semibold" : ""}`} style={{ color: colorAnimal[a] }}>
+              <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: colorAnimal[a] }} aria-hidden />{a}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}, por célula`}>
+        <Ejes {...{ ancho, alto, m, mx, my, px, py, ejeX, ejeY }} />
+        {puntos.map((p, i) => (
+          <circle key={i} cx={px(p.x)} cy={py(p.y)} r={foco === p.animal ? 2.6 : 2} fill={colorAnimal[p.animal]}
+            fillOpacity={foco ? (foco === p.animal ? 0.9 : 0.06) : 0.45} />
+        ))}
+      </svg>
+      <p className="text-xs text-gray-600">Pasá el cursor o tocá un animal en la leyenda para ver sólo sus células.</p>
+    </div>
   );
 }
