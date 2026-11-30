@@ -85,6 +85,55 @@ mitad. Con este número de animales, el estudio no permite concluir que la hipox
 Los resultados son compatibles con una reducción del orden de un tercio en la complejidad del árbol GFAP. Confirmarla
 requeriría un diseño con unos 11 a 20 animales por grupo para lograr una potencia del 80 %.
 
+---
+
+## Análisis a nivel célula
+
+Estos análisis usan las 1328 células sin tratarlas como réplicas del tratamiento. Están implementados en
+`src/astrocitos/celulas.py`, con caché en `data/resultados/celulas.json`, y se aplican a la longitud total, el área
+bajo la curva de Sholl y el radio crítico.
+
+**Función de desplazamiento jerárquica.** Para describir si la hipoxia desplaza toda la distribución celular o sólo
+una parte, se calcularon los deciles (10 % a 90 %) de las células de cada animal. En cada decil se comparó la media de
+los deciles de los animales entre grupos, con un intervalo de confianza del 95 % de Welch entre animales (Rousselet,
+Pernet y Wilcox, 2017). La multiplicidad de los nueve deciles se controló con una única prueba global: el estadístico
+fue el máximo |t| de Welch sobre los deciles, evaluado por permutación exacta de las etiquetas de grupo entre animales.
+
+**Morfotipos definidos a ciegas.** Se definió como "grande" a la célula con un valor por encima del percentil 75 de
+todas las células juntas. El corte se fijó sin considerar el grupo. Para cada animal se calculó la proporción de
+células grandes, y la diferencia de proporciones entre grupos se estimó con un IC de Welch entre animales y una
+permutación exacta.
+
+**Bootstrap jerárquico.** Se calculó, como comparación, un intervalo bootstrap percentil en dos etapas (Saravanan,
+Berman y Sober, 2020), con 2000 remuestras y semilla 20261130. En la primera etapa se remuestrearon animales con
+reposición dentro de cada grupo y, en la segunda, las células de cada animal elegido. Con 4 y 3 animales sólo hay 35 y
+10 remuestras distintas de animales, y el bootstrap subestima la varianza entre animales. Por eso su intervalo resultó
+más angosto que el de Welch y no se usa para la inferencia.
+
+**Componentes de varianza y diseño.** Las varianzas entre animales, entre preparados dentro de animal y entre células
+se estimaron con el modelo mixto descrito antes. Con ellas se calcularon las correlaciones intraclase y el efecto de
+diseño, 1 + (m − 1)·ICC. También se calculó la potencia de una prueba t entre animales para distintas combinaciones de
+animales por grupo (4 a 20) y células por animal (25 a 200), con 6 preparados por animal. La varianza de la media de un
+animal se tomó como σ²_animal + σ²_preparado/6 + σ²_célula/m. Se consideraron dos efectos: el efecto observado y un
+desvío estándar de la media del animal en el diseño actual.
+
+**Control negativo de la pseudorreplicación.** Para cada par de animales del mismo grupo (6 pares control y 3 hipoxia)
+se compararon sus células con pruebas U de Mann-Whitney y t de Welch. Como esos animales recibieron el mismo
+tratamiento, la proporción de pares con p < 0,05 mide cuánto detectan las pruebas por célula las diferencias entre
+animales.
+
+**Relaciones dentro del animal.** Las relaciones entre variables celulares (longitud total contra volumen nuclear y
+contra intersecciones máximas) se estimaron dentro de cada animal. Las dos variables se estandarizaron con todas las
+células y se ajustó una pendiente por mínimos cuadrados en cada animal. La pendiente media se resumió entre animales,
+con un IC t de 6 gl. También se ajustó un modelo mixto con intercepto y pendiente aleatorios por animal. La diferencia
+de pendientes entre grupos se evaluó otra vez entre animales, con Welch y permutación.
+
+**Redacción sugerida.** Con 7 animales, ninguna de estas herramientas puede detectar un efecto de la hipoxia con un p
+menor que 1/35. Lo que aportan es la forma del efecto, la precisión de cada animal y el diseño de un próximo
+experimento. Por ejemplo: "La diferencia entre grupos fue de magnitud relativa similar en todos los deciles de la
+distribución celular (−32 % a −41 % en longitud total; p global por permutación = 0,14), lo que es compatible con una
+reducción proporcional de todas las células y no sólo de las más grandes."
+
 ## Expresiones que conviene evitar
 
 - "Tendencia" o "tendencia descriptiva" para describir p entre 0,05 y 0,20. En su lugar, dar la dirección, la magnitud

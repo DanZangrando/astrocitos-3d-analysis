@@ -405,3 +405,98 @@ está copiada en `inferencia.REFERENCIA_ENTREGADA`. El módulo pone cada cifra j
 - **Redacción.** El resumen entregado propone presentar el resultado como "tendencia descriptiva". Aquí se evita la
   palabra "tendencia" (ver `metodos.md`). Se sugiere describir la dirección y la magnitud con su IC, y decir que el
   diseño no permite distinguir el efecto del azar.
+
+## 11. ¿Hay algún test que aproveche que medimos muchísimas células?
+
+**Respuesta corta: para el efecto de la hipoxia, no.** La hipoxia se asignó a los animales, así que la unidad es el
+animal (4 contra 3). Ninguna prueba válida del efecto de grupo puede dar un p menor que 1/35 ≈ 0,029, por más células
+que se midan. Las células sirven para otras preguntas, que implementa `src/astrocitos/celulas.py`. Los resultados
+siguientes son de la corrida del 2026-11-30, con 2000 remuestras bootstrap y semilla 20261130.
+
+**Control negativo: la prueba por células mide animales.** Se compararon por células los pares de animales que
+recibieron el **mismo** tratamiento: 6 pares CTL y 3 de hipoxia, 9 en total.
+
+| Métrica | Pares con p < 0,05 (Mann-Whitney / t) | Mediana del p (MW / t) |
+|---|---|---|
+| Longitud total | 8 / 8 de 9 | 2,5·10⁻⁵ / 3,6·10⁻⁵ |
+| AUC de Sholl | 8 / 8 de 9 | 2,8·10⁻⁵ / 1,7·10⁻⁵ |
+| Radio crítico | 7 / 5 de 9 | 7,4·10⁻⁴ / 5,1·10⁻³ |
+
+Si las células fueran réplicas del tratamiento, se esperarían 0,45 pares "significativos". Hay 8. El caso más extremo
+es CTL 1-2 contra CTL 10-08, con p = 10⁻²¹. Un test por células entre CTL e hipoxia mide, sobre todo, esta variación
+entre animales.
+
+**Función de desplazamiento (deciles por animal, comparados entre animales).**
+
+- Longitud: la diferencia va de −8 µm en el decil 1 a −74 µm en el decil 9, pero en términos relativos es casi
+  constante (−32 % a −41 %). El test global (max |t| sobre 9 deciles, 35 permutaciones) da p = 0,14.
+- AUC: −38 % a −42 % relativo, con p global de 0,086.
+- Radio crítico: −8 % a −32 % relativo, con p global de 0,14.
+- Lectura: si el efecto existe, es compatible con un achicamiento **proporcional de todas las células**, no sólo de la
+  cola de las grandes. Con 7 animales no se puede afirmar.
+
+**Morfotipos a ciegas.** El corte es el percentil 75 de todas las células, sin mirar el grupo: 104,9 µm de longitud,
+67,6 de AUC y 8,0 µm de radio crítico.
+
+| Métrica | Proporción de "grandes" CTL / hipoxia | Diferencia [IC 95 %] | p perm. |
+|---|---|---|---|
+| Longitud | 0,365 / 0,154 | −0,21 [−0,49; +0,07] | 0,114 |
+| AUC | 0,368 / 0,152 | −0,22 [−0,50; +0,07] | 0,114 |
+| Radio crítico | 0,358 / 0,161 | −0,20 [−0,43; +0,03] | 0,114 |
+
+**Bootstrap jerárquico contra Welch (diferencia de medias por animal).**
+
+| Métrica | Bootstrap: IC 95 % (EE) | Welch: IC 95 % (EE) | Ancho del bootstrap respecto de Welch |
+|---|---|---|---|
+| Longitud | [−66,8; −6,7] (15,5) | [−82,2; +10,6] (17,8) | 0,65 |
+| AUC | [−44,4; −4,8] (10,2) | [−54,5; +6,5] (11,7) | 0,65 |
+| Radio crítico | [−3,06; −0,32] (0,70) | [−3,86; +0,44] (0,76) | 0,64 |
+
+El IC bootstrap excluye el cero y el de Welch no, pero **el bootstrap no es más preciso: es optimista.**
+
+- Con 4 y 3 animales sólo hay 35 y 10 remuestras distintas de animales.
+- El bootstrap subestima la varianza entre animales en un factor (n − 1)/n.
+- Además, el percentil no tiene la corrección de la t con 5 gl.
+- Saravanan et al. lo recomiendan con más unidades de nivel superior. Aquí no se usa para inferir.
+
+**Componentes de varianza y diseño del próximo experimento.**
+
+| Métrica | Varianza entre animales | Entre preparados | Entre células | ICC animal / preparado | Células efectivas por animal (de ~190) |
+|---|---|---|---|---|---|
+| Longitud | 454 | 496 | 3644 | 0,10 / 0,11 | 4,7 |
+| AUC | 198 | 211 | 1500 | 0,10 / 0,11 | 4,6 |
+| Radio crítico | 0,96 | 0,89 | 15,8 | 0,05 / 0,05 | 9,1 |
+
+Potencia de la t entre animales para la longitud, con 6 preparados por animal, para el efecto observado (−35,8 µm) y
+para d = 1:
+
+| Animales por grupo | 25 células | 50 | 100 | 200 | d = 1: 25 células | d = 1: 200 células |
+|---|---|---|---|---|---|---|
+| 4 | 0,37 | 0,41 | 0,43 | 0,44 | 0,19 | 0,22 |
+| 6 | 0,57 | 0,62 | 0,65 | 0,66 | 0,29 | 0,35 |
+| 8 | 0,72 | 0,77 | 0,79 | 0,81 | 0,39 | 0,46 |
+| 10 | 0,83 | 0,87 | 0,89 | 0,89 | 0,48 | 0,56 |
+| 15 | 0,95 | 0,97 | 0,98 | 0,98 | 0,67 | 0,75 |
+| 20 | 0,99 | 0,99 | 1,00 | 1,00 | 0,79 | 0,87 |
+
+- **Más células casi no ayudan:** pasar de 25 a 200 células por animal suma entre 0,01 y 0,09 de potencia.
+- **Más animales sí:** pasar de 4 a 10 animales suma 0,45.
+- Con 100 células por animal, la varianza entre células ya es sólo el 6 % de la varianza de la media del animal. El
+  resto es varianza entre animales y entre preparados, que sólo se reduce con más animales (y más preparados).
+- Para el efecto observado alcanzan unos 8–10 animales por grupo con 50–100 células cada uno.
+- Esta cuenta toma como ciertas las varianzas estimadas con 7 animales, que son muy imprecisas.
+
+**Relaciones dentro del animal.** Acá la célula sí es una réplica válida dentro de cada animal, porque la pregunta no
+es el grupo. Las pendientes están en DE de y por DE de x.
+
+- **Longitud contra intersecciones máximas:**
+  - Pendiente media entre animales: 0,80 [0,65; 0,95], positiva en los 7 animales.
+  - Modelo mixto con pendiente aleatoria: 0,81 [0,66; 0,96]. El DE de la pendiente entre animales es 0,16.
+  - Por grupo, las pendientes no se distinguen (p perm. = 0,34).
+- **Longitud contra volumen nuclear:**
+  - Pendiente media: 0,04 [−0,03; +0,10], positiva en 6 de 7 animales.
+  - Es una relación muy débil.
+  - Las pendientes no difieren entre grupos (p perm. = 0,23).
+
+**Bayesiano:** no se incluyó. Daría intervalos creíbles parecidos a los del modelo mixto, pero la información sobre el
+grupo sigue viniendo de 7 animales, depende del prior de la varianza entre animales y agrega dependencias pesadas.
