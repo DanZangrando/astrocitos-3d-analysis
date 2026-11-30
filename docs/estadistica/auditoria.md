@@ -14,9 +14,14 @@ tratar 44 imágenes como 44 animales. Los del paper salen además de una tabla c
 
 > **Actualización 2026-11-30: unidad experimental confirmada.** El usuario confirmó que **cada carpeta de `data/raw` es
 > un animal**: n = 4 CTL contra 3 hipoxia. Preparados y células son submuestras. La pregunta abierta de §6 queda resuelta
-> en la lectura A. La inferencia correcta está implementada en `src/astrocitos/inferencia.py`, con tests en
-> `tests/test_inferencia.py`. Sus resultados están en §9 y el texto de métodos en `docs/estadistica/metodos.md`. Donde
-> este documento dice "carpeta", léase "animal".
+> en la lectura A. Donde este documento dice "carpeta", léase "animal".
+>
+> La inferencia correcta está implementada en `src/astrocitos/inferencia.py`, con tests en `tests/test_inferencia.py`,
+> y reproduce el análisis por animal que se entregó a la investigadora el 2026-11-30. Los resultados están en §9, la
+> concordancia con lo entregado en §10 y el texto de métodos en `docs/estadistica/metodos.md`.
+>
+> La agregación principal es ahora **la media de todas las células de cada animal**, la del análisis entregado. La
+> mediana por preparado → media por animal, que se usó en §3, queda como sensibilidad (§10).
 
 ---
 
@@ -146,10 +151,13 @@ diferencia de medias la aporta una sola carpeta, CTL 10-08.
 
 - **Mann-Whitney exacto**: hay C(7,3) = 35 asignaciones posibles. El p bilateral mínimo es 2/35 = **0,057**, que se
   obtiene sólo si las 4 carpetas CTL quedan por encima de las 3 de hipoxia. Con α = 0,05, su potencia es 0 para
-  cualquier efecto. La permutación exacta de la diferencia de medias tiene el mismo piso si su p bilateral se define
-  como el doble de la cola menor, que es como lo hace `inferencia.py`. Con |diferencia| como estadístico, el piso
-  podría ser 1/35, porque con 4 contra 3 las colas no son simétricas. Los p de permutación de §3 usan |diferencia|;
-  los de §9 usan el doble de la cola menor.
+  cualquier efecto.
+- **Permutación exacta de |diferencia de medias|** (la de `inferencia.py` y del análisis entregado): el p mínimo es
+  **1/35 ≈ 0,029**, no 2/35. Con 4 contra 3, el complemento de una asignación (4 tratados) no es otra asignación
+  posible, así que la asignación más extrema puede ser única. Si los datos son simétricos, dos asignaciones pueden
+  empatar y el p observado mínimo es 2/35 (por ejemplo, con los valores 1 a 7). Una versión anterior de este documento
+  decía que la permutación tenía el mismo piso que Mann-Whitney: era un error. Los p de permutación de §3 ya usaban
+  |diferencia|.
 - **t de dos colas, α = 0,05**: el efecto detectable con 80 % de potencia es d ≈ **2,7** DE entre carpetas. Para los
   efectos observados (d ≈ 1,1-1,2 en longitud, AUC y radio crítico) la potencia es de ~0,23-0,26. Si un resultado así
   diera "significativo", sobrestimaría el efecto real (maldición del ganador).
@@ -277,57 +285,123 @@ La verificación de duplicados del paper se hizo con
 
 ## 9. Resultados finales del módulo `inferencia.py` (animal como unidad)
 
-- **Corrida:** 2026-11-30, con `astrocitos.inferencia.obtener()`, versión de cálculo 1.
-- **Huella de entradas:** `3aed527b7a76c2eda2df6de79fdc67fd7f139d1b84810478eecb254cab4e3fe8`.
-- **Tablas de entrada:** `skeletons/summary.csv`, `sholl_summary.csv`, `03_nucleus_metrics.csv` y `sholl_2d_native.csv` de los 44 preparados.
-- **Base de código:** commit `529fce6` + este cambio.
-- **Diseño:** 4 animales CTL (23 preparados, 714 células) y 3 de hipoxia (21 preparados, 614 células).
-- **Agregación:** célula → mediana por preparado → media por animal.
-- **Columnas de la tabla:**
-  - **Diferencia:** Hipoxia − CTL con IC 95 % de Welch sobre animales.
-  - **%:** relativo a la media CTL, sin propagar la incertidumbre de esa media.
-  - **g:** g de Hedges con IC 95 % (t no central).
-  - **p perm.:** permutación exacta sobre las 35 asignaciones. El p bilateral es el doble de la cola menor, así que su mínimo es 2/35 = 0,057.
-  - **p ajust.:** Holm sobre las 2 principales propuestas y Benjamini-Hochberg sobre las 13 exploratorias.
-  - **Mixto:** `y ~ grupo + tanda` con animal y preparado anidado aleatorios (REML), IC y p con t de 5 gl.
-  - **n/grupo 80 %:** animales por grupo para detectar el |g| observado con t bilateral, α = 0,05 y potencia de 80 %.
+**Corrida y entradas**
 
-| Métrica | Rol | CTL | Hipoxia | Diferencia [IC 95 %] | % [IC 95 %] | g [IC 95 %] | p perm. | p ajust. | Mixto: diferencia [IC 95 %], p | ICC animal / prep. | n/grupo 80 % |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Longitud total (µm) | principal propuesta | 79,2 | 52,9 | −26,3 [−68,8; +16,2] | −33 [−87; +21] | −0,96 [−2,31; +0,47] | 0,114 | 0,229 | −35,0 [−81,7; +11,8], 0,112 | 0,10 / 0,11 | 19 |
-| AUC de Sholl | principal propuesta | 52,9 | 35,0 | −17,9 [−47,0; +11,1] | −34 [−89; +21] | −0,96 [−2,31; +0,47] | 0,114 | 0,229 | −23,3 [−54,1; +7,4], 0,109 | 0,10 / 0,11 | 19 |
-| Radio crítico (µm) | exploratoria | 6,29 | 4,72 | −1,57 [−4,08; +0,94] | −25 [−65; +15] | −1,03 [−2,39; +0,42] | 0,171 | 0,557 | −1,79 [−3,96; +0,38], 0,087 | 0,05 / 0,05 | 16 |
-| Radio máximo con intersecciones (µm) | exploratoria | 16,8 | 13,3 | −3,49 [−7,38; +0,39] | −21 [−44; +2] | −1,38 [−2,85; +0,17] | 0,114 | 0,557 | −3,11 [−6,85; +0,63], 0,085 | 0,07 / 0,11 | 10 |
-| Intersecciones máximas | exploratoria | 6,91 | 5,95 | −0,96 [−3,73; +1,81] | −14 [−54; +26] | −0,60 [−1,88; +0,74] | 0,514 | 0,743 | −1,37 [−3,90; +1,17], 0,224 | 0,12 / 0,05 | 45 |
-| Ramas | exploratoria | 20,2 | 13,9 | −6,27 [−17,1; +4,6] | −31 [−85; +23] | −0,91 [−2,25; +0,50] | 0,114 | 0,557 | −8,97 [−22,6; +4,7], 0,151 | 0,10 / 0,10 | 20 |
-| Uniones (`n_junctions`) | exploratoria | 10,4 | 6,85 | −3,53 [−9,62; +2,56] | −34 [−93; +25] | −0,91 [−2,24; +0,50] | 0,171 | 0,557 | −5,34 [−14,0; +3,3], 0,173 | 0,12 / 0,11 | 21 |
-| Terminaciones | exploratoria | 8,37 | 7,22 | −1,15 [−3,93; +1,63] | −14 [−47; +19] | −0,67 [−1,96; +0,69] | 0,400 | 0,650 | −1,94 [−5,69; +1,81], 0,241 | 0,09 / 0,09 | 37 |
-| Índice de ramificación | exploratoria | 2,007 | 2,071 | +0,064 [−0,124; +0,251] | +3 [−6; +13] | +0,54 [−0,78; +1,82] | 0,343 | 0,637 | +0,079 [−0,099; +0,257], 0,306 (*) | 0,04 / 0,02 | 55 |
-| Longitud media de rama (µm) | exploratoria | 3,92 | 3,87 | −0,05 [−0,58; +0,48] | −1 [−15; +12] | −0,16 [−1,41; +1,12] | 0,857 | 0,857 | −0,30 [−1,24; +0,65], 0,460 | 0,03 / 0,04 | 644 |
-| Desvío de longitud de rama (µm) | exploratoria | 2,64 | 2,50 | −0,14 [−0,42; +0,14] | −5 [−16; +5] | −0,89 [−2,22; +0,52] | 0,229 | 0,594 | −0,27 [−0,61; +0,07], 0,093 | 0,01 / 0,02 | 21 |
-| P75 de longitud de rama (µm) | exploratoria | 5,13 | 4,97 | −0,16 [−0,68; +0,36] | −3 [−13; +7] | −0,48 [−1,75; +0,84] | 0,686 | 0,857 | −0,37 [−1,40; +0,66], 0,397 | 0,03 / 0,04 | 70 |
-| Tortuosidad media | exploratoria | 1,097 | 1,096 | −0,001 [−0,014; +0,012] | 0 [−1; +1] | −0,13 [−1,39; +1,14] | 0,857 | 0,857 | +0,006 [−0,012; +0,025], 0,437 (*) | 0,00 / 0,00 | 904 |
-| Desvío de tortuosidad | exploratoria | 0,094 | 0,088 | −0,007 [−0,033; +0,020] | −7 [−35; +21] | −0,41 [−1,67; +0,89] | 0,743 | 0,857 | −0,019 [−0,067; +0,028], 0,349 (*) | 0,00 / 0,02 | 95 |
-| Volumen nuclear (µm³) | exploratoria | 174 | 194 | +19,6 [−28,2; +67,5] | +11 [−16; +39] | +0,66 [−0,69; +1,95] | 0,343 | 0,637 | +7,8 [−75,0; +90,7], 0,818 | 0,12 / 0,03 | 37 |
+- Corrida del 2026-11-30 con `astrocitos.inferencia.obtener()`, versión de cálculo 2.
+- Huella de entradas `ca3ef20ff76a225fbcbb46496863413a281c89c9298a92d4489df74128cf4bee`, sobre `skeletons/summary.csv`,
+  `sholl_summary.csv`, `03_nucleus_metrics.csv` y `sholl_2d_native.csv` de los 44 preparados.
+- Diseño: 4 animales CTL (23 preparados, 714 células) y 3 de hipoxia (21 preparados, 614 células).
+- **Agregación principal: la media de todas las células de cada animal.**
 
-(*) Avisos del ajuste mixto, que el módulo informa en `mixto.advertencias`:
-- **Índice de ramificación:** la varianza de algún nivel quedó en el borde, cerca de 0.
-- **Tortuosidad media:** L-BFGS no convergió; convergió con Powell y la varianza de animal quedó en el borde.
-- **Desvío de tortuosidad:** el Hessiano no es definido positivo.
+**Columnas de la tabla**
 
-En los tres casos la estimación de efectos fijos es utilizable como descripción, pero los componentes de varianza no son fiables.
+- CTL e hipoxia: media ± EE entre animales.
+- Diferencia: hipoxia − CTL, con IC 95 % de Welch.
+- %: relativo a la media CTL, sin propagar su incertidumbre.
+- g: g de Hedges con IC 95 % (t no central).
+- p Welch: t de Welch sobre los animales.
+- p Holm: Holm sobre las 8 métricas de la familia entregada, con los p de Welch.
+- p perm.: permutación exacta de |diferencia de medias| sobre las 35 asignaciones. Su mínimo es 1/35 ≈ 0,029.
+- Potencia: potencia de la t (no central) para el g observado con 4 contra 3.
+- n/grupo: animales por grupo para 80 % de potencia con ese g.
 
-**Potencia (t bilateral, α = 0,05, 4 contra 3):**
-- El efecto mínimo detectable con 80 % es d = 2,68.
-- La potencia es 0,08 para d = 0,5; 0,19 para d = 1; 0,36 para d = 1,5 y 0,56 para d = 2.
-- Con la permutación exacta, la potencia a α = 0,05 es 0.
+| Métrica | CTL | Hipoxia | Diferencia [IC 95 %] | % [IC 95 %] | g [IC 95 %] | p Welch | p Holm | p perm. | Potencia | n/grupo |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Longitud total (µm)** ★ | 97,8 ± 15,0 | 62,0 ± 9,5 | −35,8 [−82,2; +10,6] | −37 [−84; +11] | −1,18 [−2,59; +0,31] | 0,103 | 0,725 | 0,143 | 0,24 | 13 |
+| Uniones (`n_junctions`) | 13,9 ± 2,5 | 8,5 ± 1,6 | −5,4 [−13,2; +2,4] | −39 [−95; +17] | −1,07 [−2,45; +0,39] | 0,130 | 0,725 | 0,143 | 0,21 | 15 |
+| Ramas | 25,8 ± 4,4 | 16,6 ± 2,6 | −9,2 [−22,7; +4,3] | −36 [−88; +17] | −1,04 [−2,41; +0,41] | 0,138 | 0,725 | 0,143 | 0,20 | 16 |
+| Índice de ramificación | 2,045 ± 0,048 | 2,112 ± 0,038 | +0,067 [−0,090; +0,224] | +3 [−4; +11] | +0,67 [−0,69; +1,96] | 0,321 | 0,725 | 0,400 | 0,11 | 37 |
+| Tortuosidad media | 1,111 ± 0,005 | 1,121 ± 0,005 | +0,010 [−0,009; +0,028] | +1 [−1; +3] | +0,87 [−0,53; +2,21] | 0,226 | 0,725 | 0,286 | 0,16 | 22 |
+| **AUC de Sholl** ★ | 64,7 ± 9,9 | 40,7 ± 6,2 | −24,0 [−54,5; +6,5] | −37 [−84; +10] | −1,21 [−2,62; +0,29] | 0,098 | 0,725 | 0,143 | 0,25 | 12 |
+| Radio crítico (µm) | 7,17 ± 0,71 | 5,45 ± 0,28 | −1,71 [−3,86; +0,44] | −24 [−54; +6] | −1,26 [−2,69; +0,25] | 0,091 | 0,725 | 0,114 | 0,27 | 11 |
+| Intersecciones máximas | 7,69 ± 0,74 | 6,34 ± 0,39 | −1,36 [−3,61; +0,89] | −18 [−47; +12] | −0,93 [−2,27; +0,49] | 0,175 | 0,725 | 0,200 | 0,17 | 20 |
 
-**PCA descriptivo sobre animales:** usa 8 variables (longitud, AUC, radio crítico, pico, ramas, índice de
-ramificación, tortuosidad y longitud media de rama). PC1 explica el 72 % y PC2 el 19 %.
+★ Principales propuestas a posteriori, sin preregistro.
 
-**Lectura:**
-- Ninguna métrica es distinguible entre grupos con este diseño, y ninguna podría serlo a α = 0,05.
-- En las dos principales propuestas, la hipoxia tiene alrededor de un tercio menos de longitud y de AUC por animal. El IC va de una reducción de ~87–89 % a un aumento de ~21 %.
-- Los datos son compatibles con efectos grandes en cualquiera de los dos sentidos, aunque más con reducción.
-- Para que un efecto de g ≈ 1 fuera detectable con 80 % harían falta unos 19 animales por grupo.
-- Nota de interpretación: `n_junctions` cuenta píxeles de grado > 2, no uniones (`docs/migracion.md`, error 2). Eso afecta también al índice de ramificación.
+**Métricas fuera de la familia de Holm.** Son descriptivas y su p no se ajusta.
+
+| Métrica | Diferencia [IC 95 %] | p Welch | p perm. |
+|---|---|---|---|
+| Radio máximo con intersecciones (µm) | −3,05 [−6,71; +0,61] | 0,085 | 0,114 |
+| Terminaciones | −2,09 [−5,85; +1,68] | 0,202 | 0,286 |
+| Desvío de longitud de rama (µm) | −0,25 [−0,56; +0,07] | 0,103 | 0,114 |
+| Longitud media de rama (µm) | −0,24 [−1,27; +0,78] | 0,509 | 1,000 |
+| P75 de longitud de rama (µm) | −0,31 [−1,42; +0,80] | 0,439 | 0,886 |
+| Desvío de tortuosidad | −0,011 [−0,046; +0,024] | 0,429 | 0,486 |
+| Volumen nuclear (µm³) | +11,7 [−58,1; +81,5] | 0,656 | 0,743 |
+
+**Curva de Sholl.** Se ajustó un modelo mixto sobre la curva media de cada animal (7 × 51 filas), con curva aleatoria
+por animal: intercepto más un coeficiente por base spline, como componentes de varianza.
+
+| Spline | Términos de grupo | Wald χ² (gl) | p asintótico | p perm. (35) |
+|---|---|---|---|---|
+| cr, df = 4 (principal) | total | 11,65 (5) | 0,040 | **0,143** |
+| | interacción (forma) | 8,13 (4) | 0,087 | 0,143 |
+| cr, df = 3 | total | 9,35 (4) | 0,053 | 0,143 |
+| | interacción (forma) | 5,83 (3) | 0,120 | 0,171 |
+
+El p asintótico del Wald es anticonservador con 7 animales. El que vale es el de permutación. El ajuste observado convergió con
+lbfgs, y no hubo ajustes fallidos en las 35 permutaciones.
+
+**PCA.** Sobre los valores por animal de longitud, intersecciones máximas, AUC y radio crítico, estandarizados. PC1
+explica el 98,0 % y PC2 el 1,7 %. El T² de Hotelling sobre las 4 variables es 6,80, con p por permutación de animales
+de **0,657**. No se informa el p paramétrico.
+
+**Potencia.** El efecto mínimo detectable con 80 % es d = 2,68. Con los g observados (alrededor de 1,2), harían falta
+11 a 20 animales por grupo.
+
+**Modelo mixto escalar con tanda (sensibilidad).** Es igual al de la versión anterior, porque no depende de la
+agregación. Da longitud −35,0 [−81,7; +11,8] con p (t₅) = 0,112, y AUC −23,3 [−54,1; +7,4] con p = 0,109. La
+tortuosidad media sólo convergió con el optimizador `nm`; las advertencias quedan en
+`sensibilidad_mixto_tanda.advertencias`.
+
+## 10. Concordancia con el análisis entregado el 2026-11-30
+
+**Qué se comparó.** El análisis por animal entregado a la investigadora se hizo en otra PC. Sus scripts y exportes no
+están en esta máquina. La comparación se hace contra la tabla del resumen `RESUMEN_ESTADISTICA_PARA_AGENTE.md`, §1, que
+está copiada en `inferencia.REFERENCIA_ENTREGADA`. El módulo pone cada cifra junto a la entregada en
+`metricas[*].referencia_entregada`. Un valor coincide si el recalculado, redondeado a los decimales publicados, es igual.
+
+| Métrica | Entregado: CTL / Hip (± EE), cambio, p Welch, p perm. | Recalculado | ¿Coincide? |
+|---|---|---|---|
+| Longitud total | 97,8 ± 15,0 / 62,0 ± 9,5; −37 %; 0,103; 0,143 | 97,83 ± 15,00 / 62,02 ± 9,53; −36,6 %; 0,103; 0,143 | Sí |
+| Nodos | 13,9 ± 2,5 / 8,5 ± 1,6; −39 %; 0,130; 0,143 | 13,88 ± 2,53 / 8,45 ± 1,56; −39,1 %; 0,130; 0,143 | Sí |
+| Ramas | 25,8 ± 4,4 / 16,6 ± 2,6; −36 %; 0,138; 0,143 | 25,81 ± 4,42 / 16,61 ± 2,64; −35,6 %; 0,138; 0,143 | Sí |
+| Índice de ramificación | 2,04 ± 0,05 / 2,11 ± 0,04; +3 %; 0,321; 0,400 | 2,045 ± 0,048 / 2,112 ± 0,038; +3,3 %; 0,321; 0,400 | Sí |
+| Tortuosidad | 1,11 ± 0,01 / 1,12 ± 0,01; +1 %; 0,226; 0,286 | 1,111 ± 0,0049 / 1,121 ± 0,0050; +0,9 %; 0,226; 0,286 | Sí, salvo redondeo del EE (0,0049 y 0,0050 publicados como 0,01) |
+| AUC Sholl | 64,7 ± 9,9 / 40,7 ± 6,2; −37 %; 0,098; 0,143 | 64,66 ± 9,89 / 40,66 ± 6,18; −37,1 %; 0,098; 0,143 | Sí |
+| Radio crítico | 7,17 ± 0,71 / 5,45 ± 0,28; −24 %; 0,091; 0,114 | 7,166 ± 0,711 / 5,452 ± 0,281; −23,9 %; 0,091; 0,114 | Sí |
+| Intersecciones máx. | 7,69 ± 0,74 / 6,34 ± 0,39; −18 %; 0,175; 0,200 | 7,693 ± 0,742 / 6,337 ± 0,394; −17,6 %; 0,175; 0,200 | Sí |
+| Holm sobre las 8 | todos 0,725 | todos 0,725 (8 × 0,0906 del radio crítico) | Sí |
+| Curva de Sholl (LMM con curva aleatoria) | p perm. 0,143 | 0,143 (df 4 y df 3, efecto total de grupo) | Sí |
+| PCA (Hotelling T², perm.) | 0,657 | 0,657 (T² sobre las 4 variables) | Sí |
+| p mínimo de la permutación | 0,029 | 1/35 = 0,0286 | Sí |
+| g de Hedges, n necesario | g ≈ 1,2; 11–20 animales por grupo | g de −0,93 a −1,26 en las 6 métricas con cambio de más del 10 %; 11 a 20 animales | Sí |
+
+**Detalles de la concordancia**
+
+- **Hotelling y curva:** el T² entregado se calculó sobre las 4 variables, no sobre PC1 y PC2. Sobre las dos componentes
+  daría p perm. = 0,229. El p perm. de la curva coincide con spline de df 3 o de df 4.
+- **Agregación:** la tabla entregada usa la **media de todas las células de cada animal**, así que cada preparado pesa
+  según cuántas células aporta (de 5 a 84). La que usé en §3 pesa igual a cada preparado y es robusta a la asimetría
+  de las células. Con la longitud total:
+
+  | Agregación | CTL | Hipoxia | Diferencia | p Welch | p perm. |
+  |---|---|---|---|---|---|
+  | Media de células por animal (**principal, entregada**) | 97,8 | 62,0 | −35,8 | 0,103 | 0,143 |
+  | Media de las medias por preparado | 93,4 | 63,3 | −30,1 | n/c | n/c |
+  | Mediana por preparado → media por animal (sensibilidad) | 79,2 | 52,9 | −26,3 | 0,165 | 0,171 |
+
+  La segunda fila sólo se muestra para explicar valores que pueden aparecer en otras notas, como CTL 1-2 = 68,7 o
+  CTL 10-08 = 134,1: son medias de medias por preparado, no medianas. El módulo no la calcula.
+- **Efecto de cambiar la agregación:** la dirección y la conclusión no cambian. Con la mediana por preparado las
+  diferencias se achican entre un 8 % (radio crítico) y un 35 % (nodos), y ningún p baja de 0,11. La media de células da cambios más grandes en longitud,
+  nodos y ramas, porque la distribución por célula es asimétrica a la derecha.
+- **Por qué se adopta la media de células como principal:** porque es lo que ya recibió la investigadora. Sigue siendo
+  "un valor por animal", y no cambia la unidad experimental.
+- **Corrección a P9 de §2.** La media de células por animal no es en sí un error. El problema de la página 06 era
+  combinarla con la elección automática de test y sin corrección por multiplicidad. Con Welch y Holm,
+  `n_connected_components` y `branch_length_cv` ya no aparecen como diferencias.
+- **Redacción.** El resumen entregado propone presentar el resultado como "tendencia descriptiva". Aquí se evita la
+  palabra "tendencia" (ver `metodos.md`). Se sugiere describir la dirección y la magnitud con su IC, y decir que el
+  diseño no permite distinguir el efecto del azar.

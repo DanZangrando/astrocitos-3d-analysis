@@ -1,87 +1,95 @@
 # Análisis estadístico: texto de métodos
 
-Este texto está listo para el informe o el paper. Corresponde a `src/astrocitos/inferencia.py`, versión de cálculo 1.
-Las cifras de resultados están en `docs/estadistica/auditoria.md`, §9, y se regeneran con
-`astrocitos.inferencia.obtener()`, que guarda la salida en `data/resultados/inferencia.json` junto con la huella de las
-tablas de entrada, el commit y las versiones.
+Este texto está listo para el informe o el paper. Corresponde a `src/astrocitos/inferencia.py`, versión de cálculo 2,
+que reproduce el análisis por animal entregado el 2026-11-30 (`auditoria.md`, §10). Las cifras están en
+`auditoria.md`, §9. Se regeneran con `astrocitos.inferencia.obtener()`, que guarda la salida en
+`data/resultados/inferencia.json` junto con la huella de las tablas de entrada, el commit y las versiones.
 
 ---
 
 ## Métodos estadísticos
 
 **Diseño y unidad experimental.** La unidad experimental fue el animal: 4 animales control y 3 sometidos a hipoxia.
-De cada animal se analizaron entre 4 y 8 imágenes confocales (preparados): 23 en el grupo control y 21 en el grupo
-hipoxia. De esas imágenes se obtuvieron 1328 astrocitos (714 y 614). Los preparados y las células se consideraron
-submuestras del animal y no réplicas independientes. Las imágenes provienen de dos tandas de inmunomarcación
-(26-07-23 y 01-08-23), repartidas dentro de cada animal. Dos imágenes de un animal control no tenían registrada su
-tanda y se codificaron aparte.
+De cada animal se analizaron entre 4 y 8 imágenes confocales: 23 en el grupo control y 21 en el grupo hipoxia. En
+total se midieron 1328 astrocitos (714 y 614). Las imágenes y las células se consideraron submuestras del animal, no
+réplicas independientes. Las imágenes provienen de dos tandas de inmunomarcación, repartidas dentro de cada animal.
+Dos imágenes de un animal control no tenían registrada su tanda.
 
-**Agregación.** Para cada métrica morfológica se calculó la mediana de las células de cada preparado. El valor de cada
-animal fue la media de las medianas de sus preparados, de modo que cada preparado pesó lo mismo, sin importar cuántas
-células aportó. Todas las comparaciones entre grupos se hicieron sobre estos valores por animal (n = 4 y n = 3).
+**Agregación.** Cada animal se resumió en un único valor por métrica: la media de todos sus astrocitos. Todas las
+comparaciones entre grupos se hicieron sobre estos valores (n = 4 y n = 3). Como análisis de sensibilidad se repitió
+todo con otro resumen por animal: primero la mediana de las células de cada imagen y luego la media de esas medianas,
+para que cada imagen pese lo mismo.
 
-**Estimación.** Para cada métrica se informan:
+**Comparaciones escalares.** Para cada métrica se estimó la diferencia de medias entre grupos (hipoxia − control) con
+una prueba t de Welch sobre los valores por animal. Se informa con su intervalo de confianza del 95 % y como porcentaje
+de la media control. El tamaño del efecto se expresó como g de Hedges, con intervalo de confianza del 95 % obtenido por
+inversión de la distribución t no central. Como confirmación sin supuestos distribucionales se usó una prueba de
+permutación exacta de las etiquetas de grupo entre animales: las 35 asignaciones posibles de 7 animales a grupos de 4
+y 3, con estadístico |diferencia de medias|. Con este diseño, el menor valor p que puede dar la permutación es
+1/35 ≈ 0,029.
 
-- la media por grupo;
-- la diferencia de medias (hipoxia − control) con su intervalo de confianza del 95 % de Welch, también expresada
-  como porcentaje de la media control;
-- el tamaño del efecto como g de Hedges, con su intervalo de confianza del 95 % obtenido por inversión de la
-  distribución t no central.
+**Comparaciones múltiples.** Las ocho métricas morfológicas analizadas se trataron como una familia y sus valores p de
+Welch se ajustaron por Holm. Las métricas son longitud total del esqueleto, número de nodos, número de ramas, índice de
+ramificación, tortuosidad media, área bajo la curva de Sholl, radio crítico e intersecciones máximas. La longitud total
+y el área bajo la curva de Sholl se señalan como métricas principales, pero esta designación se hizo después de
+explorar los datos y no fue preregistrada.
 
-**Prueba de hipótesis.** La diferencia de medias se contrastó con una prueba de permutación exacta que recorre las
-35 asignaciones posibles de los 7 animales a dos grupos de 4 y 3. El valor p bilateral se definió como el doble del
-menor p unilateral. Con este diseño, el menor valor p alcanzable es 2/35 ≈ 0,057. Por lo tanto, ninguna comparación
-puede alcanzar un nivel de 0,05, y los resultados se interpretan por la magnitud y la precisión de las estimaciones.
+**Curva de Sholl.** Para cada animal se calculó la curva media de sus astrocitos. Los perfiles se compararon con un
+modelo lineal mixto con el grupo, una spline cúbica de regresión del radio (4 grados de libertad, centrada) y su interacción como
+efectos fijos. Como efectos aleatorios se usó una curva por animal: intercepto más un coeficiente aleatorio para cada
+base de la spline. Se calcularon estadísticos de Wald χ² para el conjunto de términos que involucran al grupo
+(diferencia global) y para los términos de interacción (diferencia de forma). Su significación se evaluó por
+permutación exacta de las etiquetas de grupo entre animales (35 asignaciones). Como sensibilidad se repitió con una
+spline de 3 grados de libertad. No se hicieron pruebas radio por radio.
 
-**Métricas principales y comparaciones múltiples.** La longitud total del esqueleto GFAP y el área bajo la curva de
-Sholl se designaron como métricas principales. Esta designación se hizo después de explorar los datos y no fue
-preregistrada. Los valores p de estas dos métricas se ajustaron por Holm. Las otras 13 métricas se consideran
-exploratorias y sus valores p se ajustaron por Benjamini-Hochberg dentro de esa familia.
+**Análisis multivariado.** Se hizo un análisis de componentes principales descriptivo sobre los valores por animal
+estandarizados de cuatro métricas: longitud total, intersecciones máximas, área bajo la curva de Sholl y radio crítico.
+La separación entre grupos se evaluó con el T² de Hotelling sobre esas cuatro variables, con valor p por permutación
+exacta de las etiquetas entre animales.
 
-**Modelo mixto.** Como estimación secundaria se ajustó, para cada métrica y a nivel de célula, un modelo lineal mixto
-con estimación por máxima verosimilitud restringida. El modelo incluyó el grupo y la tanda de inmunomarcación como
-efectos fijos, y como efectos aleatorios un intercepto por animal y otro por preparado anidado en animal. El
-intervalo de confianza y el valor p del efecto de grupo se calcularon con una distribución t de 5 grados de libertad
-(7 animales menos 2), porque el grupo varía entre animales y no entre células. Se informan las correlaciones
-intraclase de animal y de preparado. También se informan los casos en que el ajuste no convergió o algún componente de
-varianza quedó en el límite del espacio de parámetros.
+**Análisis de sensibilidad adicional.** Para cada métrica se ajustó, a nivel de célula, un modelo lineal mixto con
+grupo y tanda de inmunomarcación como efectos fijos e interceptos aleatorios por animal y por imagen anidada en animal.
+La estimación fue por máxima verosimilitud restringida y la inferencia sobre el grupo usó una t con 5 grados de libertad.
 
-**Análisis de Sholl.** Para cada animal se calculó una curva media: primero la curva media de cada preparado (media de
-sus células en cada radio) y luego la media de esas curvas. Para cada grupo se describe la media de las curvas de sus
-animales y el rango entre animales en cada radio. La comparación entre grupos se basó en resúmenes por célula llevados
-a animal con la misma agregación que el resto de las métricas: área bajo la curva, radio crítico, número máximo de
-intersecciones y radio máximo con intersecciones. No se hicieron pruebas radio por radio.
+**Potencia.** La potencia se calculó con la distribución t no central. Con 4 y 3 animales, una prueba t bilateral con
+α = 0,05 alcanza una potencia del 80 % sólo para efectos de al menos 2,7 desvíos estándar entre animales. Para cada
+métrica se informa cuántos animales por grupo harían falta para detectar, con esa potencia, el efecto estimado.
 
-**Análisis multivariado.** Se hizo un análisis de componentes principales descriptivo sobre los valores por animal de
-ocho métricas estandarizadas. Los preparados se proyectaron sobre los mismos ejes como referencia visual. No se hizo
-ninguna prueba multivariada.
-
-**Potencia.** Con 4 y 3 animales, una prueba t bilateral con α = 0,05 tiene una potencia del 80 % sólo para efectos de
-al menos 2,7 desvíos estándar entre animales. Para cada métrica principal se informa cuántos animales por grupo harían
-falta para detectar, con esa potencia, un efecto igual al estimado.
-
-**Software.** Python 3.12, con numpy 2.2.6, scipy 1.16.1, pandas 2.3.2 y statsmodels 0.14.5. Los cálculos son
-deterministas: las permutaciones son exactas y no hay remuestreo aleatorio.
+**Software.** Python 3.12, con numpy 2.2.6, scipy 1.16.1, pandas 2.3.2, statsmodels 0.14.5 y patsy. Los cálculos son
+deterministas: las permutaciones son exactas y no hay remuestreo aleatorio. Si un modelo mixto no convergía, se
+probaron en orden los optimizadores L-BFGS, BFGS, gradiente conjugado, Nelder-Mead y Powell.
 
 ---
 
 ## Resultados: redacción sugerida (con las cifras de la corrida vigente)
 
-En las dos métricas principales, los animales sometidos a hipoxia mostraron valores menores que los controles:
+**Métricas escalares.** En las dos métricas principales, los animales sometidos a hipoxia tuvieron valores menores
+que los controles:
 
-- **Longitud total del esqueleto:** 52,9 contra 79,2 µm. La diferencia fue de −26,3 µm (IC 95 % −68,8 a +16,2), un 33 %
-  menor. El g de Hedges fue −0,96 (IC 95 % −2,31 a 0,47) y el p de permutación, 0,11.
-- **Área bajo la curva de Sholl:** 35,0 contra 52,9. La diferencia fue de −17,9 (IC 95 % −47,0 a +11,1), un 34 %
-  menor. El g fue −0,96 (IC 95 % −2,31 a 0,47) y el p, 0,11.
+- Longitud total del esqueleto: 62,0 ± 9,5 contra 97,8 ± 15,0 µm (media ± EE). La diferencia fue de −35,8 µm (IC 95 %
+  −82,2 a +10,6), un 37 % menor, con g de Hedges −1,18 (IC 95 % −2,59 a 0,31).
+- Área bajo la curva de Sholl: 40,7 ± 6,2 contra 64,7 ± 9,9. La diferencia fue de −24,0 (IC 95 % −54,5 a +6,5), también
+  un 37 % menor, con g = −1,21 (IC 95 % −2,62 a 0,29).
 
-Los intervalos son amplios e incluyen tanto la ausencia de efecto como reducciones grandes. Con este número de
-animales, el estudio no permite concluir que la hipoxia modifique la morfología astrocitaria. Los resultados son
-compatibles con una reducción del orden de un tercio, que habría que confirmar en un diseño con más animales por grupo:
-unos 19 por grupo para un efecto de esa magnitud, con una potencia del 80 %.
+La misma dirección se observó en el número de nodos (−39 %), de ramas (−36 %), el radio crítico (−24 %) y las
+intersecciones máximas (−18 %). Ninguna diferencia se distinguió del azar: los p de Welch fueron 0,09–0,18, los de
+permutación 0,11–0,20 y todos los p ajustados por Holm fueron 0,725. El índice de ramificación (+3 %) y la tortuosidad
+(+1 %) prácticamente no cambiaron.
+
+**Curva de Sholl y análisis multivariado.** El perfil de Sholl no difirió entre grupos con el animal como unidad
+(p por permutación = 0,14 tanto para el efecto global como para la forma; con la spline de 3 grados de libertad, 0,14 y 0,17). La separación multivariada tampoco: el T² de
+Hotelling dio p por permutación = 0,66.
+
+**Interpretación.** Los intervalos son amplios: incluyen tanto la ausencia de efecto como reducciones de más de la
+mitad. Con este número de animales, el estudio no permite concluir que la hipoxia modifique la morfología astrocitaria.
+Los resultados son compatibles con una reducción del orden de un tercio en la complejidad del árbol GFAP. Confirmarla
+requeriría un diseño con unos 11 a 20 animales por grupo para lograr una potencia del 80 %.
 
 ## Expresiones que conviene evitar
 
-- "Tendencia" para valores p entre 0,05 y 0,10.
-- Asteriscos o "significativo" o "no significativo" como resultado principal.
-- Presentar N = 23 y 21 (preparados) o N = 714 y 614 (células) como tamaño muestral.
-- Atribuir a la hipoxia un "cambio en la forma" de la curva de Sholl o un fenotipo multivariado. Con estos datos, ninguna de las dos cosas se sostiene (`auditoria.md`, §4 y P10).
+- "Tendencia" o "tendencia descriptiva" para describir p entre 0,05 y 0,20. En su lugar, dar la dirección, la magnitud
+  y el IC.
+- Asteriscos, o "significativo" y "no significativo" como resultado principal.
+- Presentar N = 23 y 21 (imágenes) o N = 714 y 614 (células) como tamaño muestral.
+- Hablar de un "cambio en la forma" de la curva de Sholl o de un fenotipo multivariado: ninguno de los dos se sostiene
+  con el animal como unidad.
