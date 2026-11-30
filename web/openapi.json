@@ -633,10 +633,52 @@
     }
    }
   },
-  "/": {
+  "/api/inferencia": {
    "get": {
-    "summary": "Sin Interfaz",
-    "operationId": "sin_interfaz__get",
+    "summary": "Ver Inferencia",
+    "description": "La inferencia por animal de ``astrocitos.inferencia``, con su caché por huella de entradas.\n\n``def`` y no ``async def``: sin caché tarda unos segundos, y FastAPI la corre en un hilo aparte.\n``recalcular=true`` ignora la caché y la reescribe.",
+    "operationId": "ver_inferencia_api_inferencia_get",
+    "parameters": [
+     {
+      "name": "recalcular",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Recalcular"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inferencia"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inferencia/tabla.csv": {
+   "get": {
+    "summary": "Tabla Inferencia",
+    "description": "La tabla principal (familia de Holm) tal como está en el JSON, una fila por métrica. No calcula nada.",
+    "operationId": "tabla_inferencia_api_inferencia_tabla_csv_get",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -648,10 +690,84 @@
      }
     }
    }
+  },
+  "/api/documentos/{nombre}": {
+   "get": {
+    "summary": "Documento",
+    "description": "Texto de un documento del repositorio, para mostrarlo en la app sin copiarlo a mano.",
+    "operationId": "documento_api_documentos__nombre__get",
+    "parameters": [
+     {
+      "name": "nombre",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Nombre"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
   "schemas": {
+   "AnimalDiseno": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "animal": {
+      "type": "string",
+      "title": "Animal"
+     },
+     "n_preparados": {
+      "type": "integer",
+      "title": "N Preparados"
+     },
+     "n_celulas": {
+      "type": "integer",
+      "title": "N Celulas"
+     },
+     "preparados_por_tanda": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Preparados Por Tanda"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "animal",
+     "n_preparados",
+     "n_celulas",
+     "preparados_por_tanda"
+    ],
+    "title": "AnimalDiseno"
+   },
    "AppPaso": {
     "properties": {
      "pagina": {
@@ -669,6 +785,43 @@
      "nota"
     ],
     "title": "AppPaso"
+   },
+   "CampoRef": {
+    "properties": {
+     "entregado": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entregado"
+     },
+     "recalculado": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recalculado"
+     },
+     "coincide": {
+      "type": "boolean",
+      "title": "Coincide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entregado",
+     "recalculado",
+     "coincide"
+    ],
+    "title": "CampoRef"
    },
    "Canal": {
     "properties": {
@@ -775,6 +928,64 @@
     ],
     "title": "Comparacion"
    },
+   "Concordancia": {
+    "properties": {
+     "campos": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/CampoRef"
+      },
+      "type": "object",
+      "title": "Campos"
+     },
+     "coincide": {
+      "type": "boolean",
+      "title": "Coincide"
+     },
+     "coincide_salvo_redondeo": {
+      "type": "boolean",
+      "title": "Coincide Salvo Redondeo"
+     },
+     "difieren": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Difieren"
+     },
+     "nota": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nota"
+     },
+     "p_informe_anterior": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Informe Anterior"
+     }
+    },
+    "type": "object",
+    "required": [
+     "campos",
+     "coincide",
+     "coincide_salvo_redondeo",
+     "difieren",
+     "nota",
+     "p_informe_anterior"
+    ],
+    "title": "Concordancia"
+   },
    "Conteos": {
     "properties": {
      "nucleos": {
@@ -843,6 +1054,212 @@
     ],
     "title": "Conteos"
    },
+   "CurvaAnimal": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "animal": {
+      "type": "string",
+      "title": "Animal"
+     },
+     "radius_um": {
+      "type": "number",
+      "title": "Radius Um"
+     },
+     "intersections": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intersections"
+     },
+     "n_celulas": {
+      "type": "integer",
+      "title": "N Celulas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "animal",
+     "radius_um",
+     "intersections",
+     "n_celulas"
+    ],
+    "title": "CurvaAnimal"
+   },
+   "CurvaGrupo": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "radius_um": {
+      "type": "number",
+      "title": "Radius Um"
+     },
+     "media": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Media"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "n_animales": {
+      "type": "integer",
+      "title": "N Animales"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "radius_um",
+     "media",
+     "min",
+     "max",
+     "n_animales"
+    ],
+    "title": "CurvaGrupo"
+   },
+   "DiferenciaMixto": {
+    "properties": {
+     "estimacion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimacion"
+     },
+     "ee": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ee"
+     },
+     "ic95": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Ic95"
+     },
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P"
+     }
+    },
+    "type": "object",
+    "required": [
+     "estimacion",
+     "ee",
+     "ic95",
+     "p"
+    ],
+    "title": "DiferenciaMixto"
+   },
+   "Diseno": {
+    "properties": {
+     "unidad_experimental": {
+      "type": "string",
+      "title": "Unidad Experimental"
+     },
+     "definicion": {
+      "type": "string",
+      "title": "Definicion"
+     },
+     "agregacion": {
+      "type": "string",
+      "title": "Agregacion"
+     },
+     "agregacion_sensibilidad": {
+      "type": "string",
+      "title": "Agregacion Sensibilidad"
+     },
+     "n": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NInf"
+      },
+      "type": "object",
+      "title": "N"
+     },
+     "animales": {
+      "items": {
+       "$ref": "#/components/schemas/AnimalDiseno"
+      },
+      "type": "array",
+      "title": "Animales"
+     },
+     "tandas": {
+      "$ref": "#/components/schemas/Tandas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "unidad_experimental",
+     "definicion",
+     "agregacion",
+     "agregacion_sensibilidad",
+     "n",
+     "animales",
+     "tandas"
+    ],
+    "title": "Diseno"
+   },
    "ErrorTarea": {
     "properties": {
      "preparado": {
@@ -860,6 +1277,79 @@
      "error"
     ],
     "title": "ErrorTarea"
+   },
+   "EstadGrupo": {
+    "properties": {
+     "media": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Media"
+     },
+     "de": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "De"
+     },
+     "ee": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ee"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "n": {
+      "type": "integer",
+      "title": "N"
+     }
+    },
+    "type": "object",
+    "required": [
+     "media",
+     "de",
+     "ee",
+     "min",
+     "max",
+     "n"
+    ],
+    "title": "EstadGrupo"
    },
    "EstadoPreparado": {
     "properties": {
@@ -894,6 +1384,56 @@
     ],
     "title": "EstadoPreparado"
    },
+   "FamiliaHolm": {
+    "properties": {
+     "metricas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Metricas"
+     },
+     "p_de": {
+      "type": "string",
+      "title": "P De"
+     },
+     "referencia_entregada": {
+      "$ref": "#/components/schemas/FamiliaRef"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metricas",
+     "p_de",
+     "referencia_entregada"
+    ],
+    "title": "FamiliaHolm"
+   },
+   "FamiliaRef": {
+    "properties": {
+     "p_holm_todas": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Holm Todas"
+     },
+     "coincide": {
+      "type": "boolean",
+      "title": "Coincide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "p_holm_todas",
+     "coincide"
+    ],
+    "title": "FamiliaRef"
+   },
    "Grupo": {
     "properties": {
      "nombre": {
@@ -925,6 +1465,177 @@
     "type": "object",
     "title": "HTTPValidationError"
    },
+   "Hedges": {
+    "properties": {
+     "estimacion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimacion"
+     },
+     "ic95": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Ic95"
+     },
+     "d_cohen": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "D Cohen"
+     },
+     "j": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "J"
+     }
+    },
+    "type": "object",
+    "required": [
+     "estimacion",
+     "ic95"
+    ],
+    "title": "Hedges"
+   },
+   "Hotelling": {
+    "properties": {
+     "t2": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T2"
+     },
+     "p_perm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Perm"
+     },
+     "n_asignaciones": {
+      "type": "integer",
+      "title": "N Asignaciones"
+     },
+     "referencia_entregada": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RefP"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "t2",
+     "p_perm",
+     "n_asignaciones"
+    ],
+    "title": "Hotelling"
+   },
+   "Inferencia": {
+    "properties": {
+     "procedencia": {
+      "$ref": "#/components/schemas/Procedencia"
+     },
+     "diseno": {
+      "$ref": "#/components/schemas/Diseno"
+     },
+     "avisos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Avisos"
+     },
+     "metricas_principales_propuestas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Metricas Principales Propuestas"
+     },
+     "familia_holm": {
+      "$ref": "#/components/schemas/FamiliaHolm"
+     },
+     "metricas": {
+      "items": {
+       "$ref": "#/components/schemas/MetricaInferencia"
+      },
+      "type": "array",
+      "title": "Metricas"
+     },
+     "potencia": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PotenciaDiseno"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sholl": {
+      "$ref": "#/components/schemas/Sholl"
+     },
+     "pca": {
+      "$ref": "#/components/schemas/PCA"
+     },
+     "referencia_entregada": {
+      "$ref": "#/components/schemas/ReferenciaEntregada"
+     }
+    },
+    "type": "object",
+    "required": [
+     "procedencia",
+     "diseno",
+     "avisos",
+     "metricas_principales_propuestas",
+     "familia_holm",
+     "metricas",
+     "potencia",
+     "sholl",
+     "pca",
+     "referencia_entregada"
+    ],
+    "title": "Inferencia"
+   },
    "Metrica": {
     "properties": {
      "clave": {
@@ -953,6 +1664,412 @@
     ],
     "title": "Metrica"
    },
+   "MetricaInferencia": {
+    "properties": {
+     "clave": {
+      "type": "string",
+      "title": "Clave"
+     },
+     "etiqueta": {
+      "type": "string",
+      "title": "Etiqueta"
+     },
+     "unidad": {
+      "type": "string",
+      "title": "Unidad"
+     },
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "rol": {
+      "type": "string",
+      "title": "Rol"
+     },
+     "familia_holm": {
+      "type": "boolean",
+      "title": "Familia Holm"
+     },
+     "agregacion": {
+      "type": "string",
+      "title": "Agregacion"
+     },
+     "n": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NInf"
+      },
+      "type": "object",
+      "title": "N"
+     },
+     "animales": {
+      "items": {
+       "$ref": "#/components/schemas/ValorAnimal"
+      },
+      "type": "array",
+      "title": "Animales"
+     },
+     "por_grupo": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/EstadGrupo"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Por Grupo"
+     },
+     "welch": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Welch"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hedges_g": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Hedges"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "potencia": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PotenciaMetrica"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "permutacion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Permutacion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "sensibilidad_mediana_preparado": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Sensibilidad"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "referencia_entregada": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Concordancia"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sensibilidad_mixto_tanda": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mixto"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "clave",
+     "etiqueta",
+     "unidad",
+     "grupo",
+     "rol",
+     "familia_holm",
+     "agregacion",
+     "n",
+     "animales"
+    ],
+    "title": "MetricaInferencia"
+   },
+   "Mixto": {
+    "properties": {
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
+     },
+     "aleatorios": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aleatorios"
+     },
+     "gl": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gl"
+     },
+     "ajustado": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ajustado"
+     },
+     "convergio": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Convergio"
+     },
+     "optimizador": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optimizador"
+     },
+     "advertencias": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Advertencias",
+      "default": []
+     },
+     "con_tanda": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Con Tanda"
+     },
+     "referencia_tanda": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Referencia Tanda"
+     },
+     "diferencia": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DiferenciaMixto"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "icc_animal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Icc Animal"
+     },
+     "icc_preparado": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Icc Preparado"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Mixto"
+   },
+   "ModeloCurva": {
+    "properties": {
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
+     },
+     "aleatorios": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aleatorios"
+     },
+     "df_spline": {
+      "type": "integer",
+      "title": "Df Spline"
+     },
+     "ajustado": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ajustado"
+     },
+     "convergio": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Convergio"
+     },
+     "optimizador": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optimizador"
+     },
+     "advertencias": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Advertencias",
+      "default": []
+     },
+     "wald_grupo_total": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wald"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "wald_interaccion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Wald"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "df_spline"
+    ],
+    "title": "ModeloCurva"
+   },
    "NGrupo": {
     "properties": {
      "celulas": {
@@ -975,6 +2092,124 @@
      "carpetas"
     ],
     "title": "NGrupo"
+   },
+   "NInf": {
+    "properties": {
+     "animales": {
+      "type": "integer",
+      "title": "Animales"
+     },
+     "preparados": {
+      "type": "integer",
+      "title": "Preparados"
+     },
+     "celulas": {
+      "type": "integer",
+      "title": "Celulas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "animales",
+     "preparados",
+     "celulas"
+    ],
+    "title": "NInf"
+   },
+   "PCA": {
+    "properties": {
+     "nota": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nota"
+     },
+     "variables": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Variables",
+      "default": []
+     },
+     "varianza_explicada": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Varianza Explicada",
+      "default": []
+     },
+     "cargas": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Cargas",
+      "default": {}
+     },
+     "animales": {
+      "items": {
+       "$ref": "#/components/schemas/PuntoPCA"
+      },
+      "type": "array",
+      "title": "Animales",
+      "default": []
+     },
+     "preparados": {
+      "items": {
+       "$ref": "#/components/schemas/PuntoPCA"
+      },
+      "type": "array",
+      "title": "Preparados",
+      "default": []
+     },
+     "hotelling": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Hotelling"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "PCA"
    },
    "Parametro": {
     "properties": {
@@ -1335,6 +2570,54 @@
     ],
     "title": "PedidoTarea"
    },
+   "Permutacion": {
+    "properties": {
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P"
+     },
+     "n_asignaciones": {
+      "type": "integer",
+      "title": "N Asignaciones"
+     },
+     "p_minimo_posible": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Minimo Posible"
+     },
+     "estadistico": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estadistico"
+     }
+    },
+    "type": "object",
+    "required": [
+     "p",
+     "n_asignaciones",
+     "p_minimo_posible"
+    ],
+    "title": "Permutacion"
+   },
    "Pipeline": {
     "properties": {
      "disponible": {
@@ -1478,6 +2761,108 @@
     ],
     "title": "Pipeline"
    },
+   "PotenciaDiseno": {
+    "properties": {
+     "n": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "N"
+     },
+     "alfa": {
+      "type": "number",
+      "title": "Alfa"
+     },
+     "potencia_objetivo": {
+      "type": "number",
+      "title": "Potencia Objetivo"
+     },
+     "d_minimo_detectable": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "D Minimo Detectable"
+     },
+     "potencia_para_d": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Potencia Para D"
+     },
+     "p_minimo_permutacion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Minimo Permutacion"
+     },
+     "nota": {
+      "type": "string",
+      "title": "Nota"
+     }
+    },
+    "type": "object",
+    "required": [
+     "n",
+     "alfa",
+     "potencia_objetivo",
+     "d_minimo_detectable",
+     "potencia_para_d",
+     "p_minimo_permutacion",
+     "nota"
+    ],
+    "title": "PotenciaDiseno"
+   },
+   "PotenciaMetrica": {
+    "properties": {
+     "observada": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observada"
+     },
+     "n_por_grupo_para_80": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N Por Grupo Para 80"
+     }
+    },
+    "type": "object",
+    "required": [
+     "observada",
+     "n_por_grupo_para_80"
+    ],
+    "title": "PotenciaMetrica"
+   },
    "PreparadoDetalle": {
     "properties": {
      "stem": {
@@ -1578,6 +2963,69 @@
     ],
     "title": "PreparadoResumen"
    },
+   "Procedencia": {
+    "properties": {
+     "fecha": {
+      "type": "string",
+      "title": "Fecha"
+     },
+     "commit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit"
+     },
+     "astrocitos": {
+      "type": "string",
+      "title": "Astrocitos"
+     },
+     "version_inferencia": {
+      "type": "string",
+      "title": "Version Inferencia"
+     },
+     "huella_entradas": {
+      "type": "string",
+      "title": "Huella Entradas"
+     },
+     "entradas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Entradas"
+     },
+     "versiones": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Versiones"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fecha",
+     "commit",
+     "astrocitos",
+     "version_inferencia",
+     "huella_entradas",
+     "entradas",
+     "versiones"
+    ],
+    "title": "Procedencia"
+   },
    "PuntoCarpeta": {
     "properties": {
      "grupo": {
@@ -1651,6 +3099,58 @@
     ],
     "title": "PuntoCelula"
    },
+   "PuntoPCA": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "animal": {
+      "type": "string",
+      "title": "Animal"
+     },
+     "preparado": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preparado"
+     },
+     "PC1": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pc1"
+     },
+     "PC2": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pc2"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "animal",
+     "PC1"
+    ],
+    "title": "PuntoPCA"
+   },
    "PuntoPreparado": {
     "properties": {
      "grupo": {
@@ -1713,6 +3213,60 @@
      "type"
     ],
     "title": "RefNodo"
+   },
+   "RefP": {
+    "properties": {
+     "p_perm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Perm"
+     },
+     "recalculado": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recalculado"
+     },
+     "coincide": {
+      "type": "boolean",
+      "title": "Coincide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "p_perm",
+     "coincide"
+    ],
+    "title": "RefP"
+   },
+   "ReferenciaEntregada": {
+    "properties": {
+     "fecha": {
+      "type": "string",
+      "title": "Fecha"
+     },
+     "fuente": {
+      "type": "string",
+      "title": "Fuente"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fecha",
+     "fuente"
+    ],
+    "title": "ReferenciaEntregada"
    },
    "Salud": {
     "properties": {
@@ -1783,6 +3337,148 @@
      "fondos"
     ],
     "title": "Salud"
+   },
+   "Sensibilidad": {
+    "properties": {
+     "animales": {
+      "items": {
+       "$ref": "#/components/schemas/ValorAnimal"
+      },
+      "type": "array",
+      "title": "Animales",
+      "default": []
+     },
+     "por_grupo": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/EstadGrupo"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Por Grupo"
+     },
+     "welch": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Welch"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hedges_g": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Hedges"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "permutacion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Permutacion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "title": "Sensibilidad"
+   },
+   "Sholl": {
+    "properties": {
+     "nota": {
+      "type": "string",
+      "title": "Nota"
+     },
+     "curvas_por_animal": {
+      "items": {
+       "$ref": "#/components/schemas/CurvaAnimal"
+      },
+      "type": "array",
+      "title": "Curvas Por Animal"
+     },
+     "por_grupo": {
+      "items": {
+       "$ref": "#/components/schemas/CurvaGrupo"
+      },
+      "type": "array",
+      "title": "Por Grupo"
+     },
+     "modelos": {
+      "items": {
+       "$ref": "#/components/schemas/ModeloCurva"
+      },
+      "type": "array",
+      "title": "Modelos",
+      "default": []
+     },
+     "referencia_entregada": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RefP"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "nota",
+     "curvas_por_animal",
+     "por_grupo"
+    ],
+    "title": "Sholl"
+   },
+   "Tandas": {
+    "properties": {
+     "criterio": {
+      "type": "string",
+      "title": "Criterio"
+     },
+     "sin_tanda": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sin Tanda"
+     },
+     "nota": {
+      "type": "string",
+      "title": "Nota"
+     }
+    },
+    "type": "object",
+    "required": [
+     "criterio",
+     "sin_tanda",
+     "nota"
+    ],
+    "title": "Tandas"
    },
    "Tarea": {
     "properties": {
@@ -1931,6 +3627,216 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "ValorAnimal": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "animal": {
+      "type": "string",
+      "title": "Animal"
+     },
+     "valor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valor"
+     },
+     "n_preparados": {
+      "type": "integer",
+      "title": "N Preparados"
+     },
+     "n_celulas": {
+      "type": "integer",
+      "title": "N Celulas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "animal",
+     "valor",
+     "n_preparados",
+     "n_celulas"
+    ],
+    "title": "ValorAnimal"
+   },
+   "Wald": {
+    "properties": {
+     "chi2": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chi2"
+     },
+     "gl": {
+      "type": "integer",
+      "title": "Gl"
+     },
+     "p_asintotico": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Asintotico"
+     },
+     "p_perm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Perm"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chi2",
+     "gl",
+     "p_asintotico",
+     "p_perm"
+    ],
+    "title": "Wald"
+   },
+   "Welch": {
+    "properties": {
+     "estimacion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimacion"
+     },
+     "ic95": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Ic95"
+     },
+     "ee": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ee"
+     },
+     "gl": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gl"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P"
+     },
+     "porcentaje": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Porcentaje"
+     },
+     "porcentaje_ic95": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Porcentaje Ic95"
+     },
+     "p_holm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Holm"
+     }
+    },
+    "type": "object",
+    "required": [
+     "estimacion",
+     "ic95",
+     "ee",
+     "gl",
+     "t",
+     "p",
+     "porcentaje",
+     "porcentaje_ic95"
+    ],
+    "title": "Welch"
    }
   }
  }

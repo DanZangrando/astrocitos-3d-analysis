@@ -54,3 +54,15 @@ export const fmt = (v: unknown, d = 2) =>
 
 export const fecha = (seg: number | null | undefined) =>
   seg ? new Date(seg * 1000).toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "—";
+
+export type Inferencia = S["Inferencia"];
+export type MetricaInferencia = S["MetricaInferencia"];
+
+/** Cifra con decimales fijos, coma decimal. */
+export const fijo = (v: number | null | undefined, d = 2) =>
+  typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("es-UY", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—";
+
+/** Valor p con 3 decimales, sin estrellas ni umbrales. */
+export const valorP = (p: number | null | undefined) => fijo(p, 3);
+
+export const intervalo = (ic: (number | null)[] | null | undefined, d = 2) => (ic && ic.length === 2 ? `${fijo(ic[0], d)} a ${fijo(ic[1], d)}` : "—");

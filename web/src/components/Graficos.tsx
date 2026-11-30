@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { fmt } from "@/lib/api";
 
-export type Serie = { nombre: string; color: string; puntos: { x: number; y: number }[]; tenue?: boolean; ancho?: number };
+export type Serie = { nombre: string; color: string; puntos: { x: number; y: number }[]; tenue?: boolean; ancho?: number; banda?: { x: number; y0: number; y1: number }[] };
 
 function marcasBonitas(min: number, max: number, n = 5): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
@@ -40,7 +40,7 @@ export function Lineas({ series, ejeX, ejeY, alto = 300 }: { series: Serie[]; ej
   const ancho = 640;
   const m = { i: 50, d: 12, s: 10, b: 40 };
   const xs = series.flatMap((s) => s.puntos.map((p) => p.x));
-  const ys = series.flatMap((s) => s.puntos.map((p) => p.y));
+  const ys = series.flatMap((s) => [...s.puntos.map((p) => p.y), ...(s.banda ?? []).map((b) => b.y1)]);
   if (!xs.length) return <p className="text-sm text-gray-500">Sin datos.</p>;
   const mx = marcasBonitas(Math.min(...xs), Math.max(...xs), 6);
   const my = marcasBonitas(0, Math.max(1, ...ys));
@@ -57,6 +57,11 @@ export function Lineas({ series, ejeX, ejeY, alto = 300 }: { series: Serie[]; ej
       )}
       <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}`}>
         <Ejes {...{ ancho, alto, m, mx, my, px, py, ejeX, ejeY }} />
+        {series.filter((s) => s.banda?.length).map((s) => {
+          const b = [...s.banda!].sort((a, c) => a.x - c.x);
+          const pts = [...b.map((q) => `${px(q.x)},${py(q.y1)}`), ...b.reverse().map((q) => `${px(q.x)},${py(q.y0)}`)].join(" ");
+          return <polygon key={`b${s.nombre}`} points={pts} fill={s.color} fillOpacity={0.12} stroke="none" />;
+        })}
         {[...series.filter((s) => s.tenue), ...principales].map((s, i) => (
           <polyline key={`${s.nombre}${i}`} fill="none" stroke={s.color} strokeWidth={s.ancho ?? (s.tenue ? 1 : 2)} strokeOpacity={s.tenue ? 0.25 : 1}
             points={[...s.puntos].sort((a, b) => a.x - b.x).map((p) => `${px(p.x)},${py(p.y)}`).join(" ")} />
@@ -176,5 +181,94 @@ export function Niveles({ grupos, colores, nombres, celulas, preparados, carpeta
       </svg>
       <p className="text-xs text-gray-600 min-h-[1.25rem]" aria-live="polite">{foco ? <><strong>{foco.etiqueta}</strong>: {fmt(foco.valor)} · {foco.detalle}</> : "Pasá el cursor por un círculo o un rombo para ver de qué preparado o carpeta es."}</p>
     </div>
+  );
+}
+
+
+type ValorAnimalG = { grupo: string; animal: string; valor: number | null };
+type ResumenGrupo = { media: number | null; ee: number | null; n: number };
+
+/**
+ * Un punto grande por animal (la unidad experimental), sobre las células en gris, con la media del grupo ± EE entre
+ * animales. Las cifras vienen de la API; acá sólo se dibujan.
+ */
+export function PorAnimal({ grupos, colores, nombres, celulas, animales, resumen, ejeY }: {
+  grupos: string[]; colores: Record<string, string>; nombres: Record<string, string>;
+  celulas: { grupo: string; valor: number; etiqueta: string }[]; animales: ValorAnimalG[];
+  resumen: Record<string, ResumenGrupo> | null | undefined; ejeY: string;
+}) {
+  const [foco, setFoco] = useState<string | null>(null);
+  const ancho = 640;
+  const alto = 340;
+  const m = { i: 56, d: 12, s: 12, b: 40 };
+  const extremos = [...celulas.map((c) => c.valor), ...animales.map((a) => a.valor ?? NaN),
+    ...grupos.flatMap((g) => { const r = resumen?.[g]; return r && r.media !== null && r.ee !== null ? [r.media - r.ee, r.media + r.ee] : []; })].filter(Number.isFinite);
+  if (!extremos.length) return <p className="text-sm text-gray-500">Esta métrica no tiene valores.</p>;
+  const my = marcasBonitas(Math.min(0, ...extremos), Math.max(...extremos));
+  const [y0, y1] = [my[0], my[my.length - 1]];
+  const py = (y: number) => alto - m.b - ((y - y0) / (y1 - y0 || 1)) * (alto - m.s - m.b);
+  const banda = (ancho - m.i - m.d) / grupos.length;
+  const centro = (g: string) => m.i + banda * (grupos.indexOf(g) + 0.5);
+  const jitter = (s: string, amp: number) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 1000) / 1000 - 0.5) * amp; };
+  return (
+    <div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 mb-1">
+        <li className="flex items-center gap-1.5"><svg width="10" height="10" aria-hidden><circle cx="5" cy="5" r="2.5" fill="#9ca3af" /></svg>Célula (submuestra)</li>
+        <li className="flex items-center gap-1.5"><svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="6" fill="#374151" stroke="white" /></svg>Animal (media de sus células)</li>
+        <li className="flex items-center gap-1.5"><svg width="18" height="14" aria-hidden><line x1="2" x2="16" y1="7" y2="7" stroke="#111827" strokeWidth="2.5" /><line x1="9" x2="9" y1="1" y2="13" stroke="#111827" /></svg>Media del grupo ± EE entre animales</li>
+      </ul>
+      <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY}: un punto por animal sobre las células`}>
+        <Ejes {...{ ancho, alto, m, mx: [], my, px: () => 0, py, ejeX: "", ejeY }} sinX />
+        {grupos.map((g) => <text key={g} x={centro(g)} y={alto - m.b + 18} textAnchor="middle" fontSize="12" fontWeight="600" fill={colores[g]}>{nombres[g] ?? g}</text>)}
+        {celulas.map((c, i) => <circle key={`c${i}`} cx={centro(c.grupo) - banda * 0.12 + jitter(c.etiqueta, banda * 0.45)} cy={py(c.valor)} r={1.8} fill="#9ca3af" fillOpacity={0.35} />)}
+        {grupos.map((g) => {
+          const r = resumen?.[g];
+          if (!r || r.media === null) return null;
+          const x = centro(g) + banda * 0.3;
+          return (
+            <g key={`r${g}`}>
+              {r.ee !== null && <line x1={x} x2={x} y1={py(r.media - r.ee)} y2={py(r.media + r.ee)} stroke="#111827" strokeWidth={1.5} />}
+              <line x1={x - 14} x2={x + 14} y1={py(r.media)} y2={py(r.media)} stroke="#111827" strokeWidth={2.5} />
+            </g>
+          );
+        })}
+        {animales.map((a) => a.valor !== null && (
+          <circle key={a.animal} cx={centro(a.grupo) + banda * 0.12 + jitter(a.animal, banda * 0.12)} cy={py(a.valor)} r={foco === a.animal ? 9 : 7.5}
+            fill={colores[a.grupo]} stroke="white" strokeWidth={1.5} onPointerEnter={() => setFoco(a.animal)} onPointerLeave={() => setFoco(null)} className="cursor-pointer">
+            <title>{`${a.animal}: ${fmt(a.valor)}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <p className="text-xs text-gray-600 min-h-[1.25rem]" aria-live="polite">{foco ? <><strong>{foco}</strong>: {fmt(animales.find((a) => a.animal === foco)?.valor)}</> : "Pasá el cursor por un animal para ver su valor."}</p>
+    </div>
+  );
+}
+
+/** Dispersión de dos componentes: preparados de fondo (chicos, tenues) y animales (grandes, con nombre). */
+export function Dispersion({ fondo, puntos, colores, ejeX, ejeY }: {
+  fondo: { x: number; y: number; grupo: string }[]; puntos: { x: number; y: number; grupo: string; nombre: string }[];
+  colores: Record<string, string>; ejeX: string; ejeY: string;
+}) {
+  const ancho = 640;
+  const alto = 360;
+  const m = { i: 50, d: 70, s: 12, b: 40 };
+  const xs = [...fondo, ...puntos].map((p) => p.x).filter(Number.isFinite);
+  const ys = [...fondo, ...puntos].map((p) => p.y).filter(Number.isFinite);
+  if (!xs.length) return <p className="text-sm text-gray-500">Sin datos.</p>;
+  const mx = marcasBonitas(Math.min(...xs), Math.max(...xs), 6);
+  const my = marcasBonitas(Math.min(...ys), Math.max(...ys), 5);
+  const px = (x: number) => m.i + ((x - mx[0]) / (mx[mx.length - 1] - mx[0] || 1)) * (ancho - m.i - m.d);
+  const py = (y: number) => alto - m.b - ((y - my[0]) / (my[my.length - 1] - my[0] || 1)) * (alto - m.s - m.b);
+  return (
+    <svg viewBox={`0 0 ${ancho} ${alto}`} className="w-full h-auto" role="img" aria-label={`${ejeY} según ${ejeX}`}>
+      <Ejes {...{ ancho, alto, m, mx, my, px, py, ejeX, ejeY }} />
+      {fondo.map((p, i) => <circle key={`f${i}`} cx={px(p.x)} cy={py(p.y)} r={3} fill={colores[p.grupo]} fillOpacity={0.25} />)}
+      {puntos.map((p) => (
+        <g key={p.nombre}>
+          <circle cx={px(p.x)} cy={py(p.y)} r={7.5} fill={colores[p.grupo]} stroke="white" strokeWidth={1.5}><title>{p.nombre}</title></circle>
+          <text x={px(p.x) + 10} y={py(p.y) + 4} fontSize="10" fill="#374151">{p.nombre}</text>
+        </g>
+      ))}
+    </svg>
   );
 }
