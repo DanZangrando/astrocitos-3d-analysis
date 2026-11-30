@@ -44,7 +44,7 @@ export default function Esqueleto() {
             <div className="space-y-4">
               {paso.length > 0 && <PanelCalibrar pagina="esqueleto" stem={stem} pasos={paso} desde="04" valores={valores} setValores={setValores} onLista={onLista} />}
               <Aviso tipo="nota">
-                <strong>Parámetros que Streamlit mostraba y el cálculo no usa:</strong>
+                <strong>Parámetros que la app anterior mostraba y el cálculo no usa:</strong>
                 <ul className="list-disc ml-4 mt-1">{Object.entries(sinEfecto).filter(([k]) => k === "NUCLEUS_CONTACT_RADIUS_UM" || k === "PRUNING_MIN_VOXELS").map(([k, t]) => <li key={k}><code>{k}</code>: {t}</li>)}</ul>
               </Aviso>
             </div>

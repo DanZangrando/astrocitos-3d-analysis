@@ -28,13 +28,13 @@ channels:
   - {name: GFAP, marker: Anti-GFAP, target: Citoesqueleto de astrocitos, laser_nm: a confirmar, band_nm: a confirmar}
 channel_notes: >-
   El código toma el canal por posición, no por láser: DAPI_CHANNEL_INDEX 0 y
-  GFAP_CHANNEL_INDEX 1 en streamlit/calibration.json. Los 44 TIFF tienen channels=2 y
+  GFAP_CHANNEL_INDEX 1 en config/parametros.json (antes streamlit/calibration.json). Los 44 TIFF tienen channels=2 y
   slices=10 en la descripción ImageJ. preprocess_z_stacks.py recorta a 2 canales y
   asume GFAP en el índice 1. Fluoróforos, láseres y bandas no están en el repo.
 metadata:
   authority: imaging-qc
   source: >-
-    streamlit/calibration.json, escrito a mano desde la página 01 o la barra lateral.
+    config/parametros.json (antes streamlit/calibration.json), escrito a mano desde la página 01 o la barra lateral.
     No hay image_metadata.json ni params.json por preparado.
   observed: >-
     calibration.json dice z 1,0071 µm, y y x 0,3788 µm, un solo valor para los 44.
@@ -83,7 +83,7 @@ graph:
       detail: >-
         read_calibration_from_tiff lee OME-XML, el spacing ImageJ y las etiquetas de
         resolución de la imagen elegida, sólo como sugerencia. La persona escribe z, y y x
-        a mano, y se guardan en streamlit/calibration.json, que usan todos los pasos y
+        a mano, y se guardan en config/parametros.json (antes streamlit/calibration.json), que usan todos los pasos y
         todos los preparados. La barra lateral también lo edita, con 0,38 µm por defecto
         en los tres ejes.
       agent: imaging-qc

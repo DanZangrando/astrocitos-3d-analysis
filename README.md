@@ -68,8 +68,7 @@ La comparación entre grupos usa el animal (cada carpeta de `data/raw/<grupo>/`)
 
 ### La app anterior (Streamlit)
 
-Sigue en `streamlit/` como referencia hasta que se apruebe retirarla (`cd streamlit && streamlit run Home.py`, con `requirements.txt`).
-Qué página corresponde a cuál, y lo que falta, en [docs/migracion.md](docs/migracion.md).
+Se retiró. El código queda en la historia de git (la versión original está en el commit `3a69fbe` de `master`). Qué página corresponde a cuál, en [docs/migracion.md](docs/migracion.md).
 
 ## Estructura del proyecto
 
@@ -80,7 +79,6 @@ Qué página corresponde a cuál, y lo que falta, en [docs/migracion.md](docs/mi
 *   `config/parametros.json`: parámetros de la corrida oficial.
 *   `data/raw`: imágenes crudas, `data/raw/<grupo>/<carpeta>/*.tif`.
 *   `data/processed`: corrida oficial, una carpeta por preparado.
-*   `streamlit/`: la app anterior, como referencia.
 *   `paper/methodology/`: métodos.
 *   `scripts/`: preprocesamiento por lotes y exportación del OpenAPI.
 

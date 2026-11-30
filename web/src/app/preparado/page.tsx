@@ -59,7 +59,7 @@ export default function Preparado() {
             </>
           )}
           {d.procedencia && <Tarjeta titulo="Procedencia de la última corrida"><pre className="text-xs overflow-x-auto bg-gray-50 p-2 rounded">{JSON.stringify(d.procedencia, null, 1)}</pre></Tarjeta>}
-          {!d.procedencia && <p className="text-xs text-gray-600">Estas salidas son de la app de Streamlit y no tienen procedencia: no se sabe con qué parámetros ni commit corrieron. Una corrida nueva desde la página Corrida la escribe en <code>{d.salida}/procedencia.json</code>.</p>}
+          {!d.procedencia && <p className="text-xs text-gray-600">Estas salidas son de la app anterior (Streamlit) y no tienen procedencia: no se sabe con qué parámetros ni commit corrieron. Una corrida nueva desde la página Corrida la escribe en <code>{d.salida}/procedencia.json</code>.</p>}
         </div>
       )}
     </div>

@@ -9,7 +9,7 @@ Generado desde `pipeline.yaml`, que manda. Cada paso depende de lo que recibe: l
    - Se calibra: ventana (10 planos, fija en el código), canal para elegir (GFAP, índice 1, fijo)
    - Control (sin control): Elige los planos por la señal que después se mide, y el grosor queda en 10 planos sin importar el paso Z. No guarda qué planos eligió ni la calibración.
 2. **Calibración global manual (página 01)** (agente `imaging-qc`): TIFF de 10 planos (data/raw/{CTL,hip}/<carpeta>/*.tif) → calibration.json
-   - read_calibration_from_tiff lee OME-XML, el spacing ImageJ y las etiquetas de resolución de la imagen elegida, sólo como sugerencia. La persona escribe z, y y x a mano, y se guardan en streamlit/calibration.json, que usan todos los pasos y todos los preparados. La barra lateral también lo edita, con 0,38 µm por defecto en los tres ejes.
+   - read_calibration_from_tiff lee OME-XML, el spacing ImageJ y las etiquetas de resolución de la imagen elegida, sólo como sugerencia. La persona escribe z, y y x a mano, y se guardan en config/parametros.json (antes streamlit/calibration.json), que usan todos los pasos y todos los preparados. La barra lateral también lo edita, con 0,38 µm por defecto en los tres ejes.
    - Skills: image-metadata, ome-tiff
    - Se calibra: z (1,0071 µm; por defecto 1,0 en el código), y y x (0,3788 µm; por defecto 0,3 en el código), DAPI_CHANNEL_INDEX (0), GFAP_CHANNEL_INDEX (1)
    - Control (sin control): Un valor tecleado para los 44, sin comparar contra la cabecera de cada .lif. La página avisa si Y o X valen 1,0, nada más.

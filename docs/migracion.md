@@ -8,7 +8,7 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
 | API | `api/` | FastAPI: rutas finas que llaman al paquete, lanzan tareas y sirven vistas PNG |
 | Interfaz | `web/` | Next.js 16 (App Router, `output: "export"`), Tailwind 4, estilo de la cátedra |
 
-`./run_app.sh` levanta todo en `http://127.0.0.1:8766`. El entorno de Python se instala con `uv sync --locked` desde `uv.lock`. `streamlit/` sigue en el repositorio como referencia hasta que se apruebe retirarlo.
+`./run_app.sh` levanta todo en `http://127.0.0.1:8766`. El entorno de Python se instala con `uv sync --locked` desde `uv.lock`. La app Streamlit se retiró: su código queda en la historia de git (la versión original está en el commit `3a69fbe` de `master`). Las rutas `streamlit/...` que se citan acá y en los docstrings de `src/astrocitos/` remiten a esa versión.
 
 ## La ciencia no cambió
 
@@ -22,8 +22,7 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
   exacta de los TIFF) y las mismas tablas (`03_nucleus_metrics.csv`, `skeletons/summary.csv`, `sholl_2d.csv`, `sholl_summary.csv`)
   que `data/processed`. El paso 04 está en `tests/test_ciencia.py`; el 03 tarda unos 3 minutos y corre con `ASTROCITOS_TEST_LENTO=1`.
   Cellpose (paso 02) no se volvió a correr: su salida depende de la GPU y de la versión del modelo.
-- `streamlit/calibration.json` se copió a `config/parametros.json`, que es ahora el archivo de parámetros oficiales. Streamlit sigue leyendo el suyo:
-  si se edita uno, el otro no cambia.
+- `streamlit/calibration.json` se copió a `config/parametros.json`, que es ahora el archivo de parámetros oficiales. Al retirar Streamlit quedó como único archivo de parámetros.
 - El esquema de parámetros (`src/astrocitos/parametros.py`) usa las mismas claves que ese archivo, con los rangos de los controles de Streamlit.
   La interfaz se dibuja desde el esquema.
 
@@ -127,15 +126,14 @@ y se resalta al pasar el cursor o al tocarlo. Así se ve, por ejemplo, que CTL 1
 12. **Radio crítico muestreado:** `critical_radius_um` es el primer radio del máximo de la curva cruda, sin ajuste; con paso 0,5 µm toma valores discretos.
 13. (Interfaz) La página 05 abría el visor 3D pasando la máscara **2D** final como `--final`. El visor nuevo abre la máscara 3D.
 
-## Lo que falta para retirar Streamlit
+## Pendientes después de retirar Streamlit
 
 - Que alguien que usa la app recorra las páginas nuevas y apruebe el reemplazo.
 - Que la investigadora revise la página de comparación contra lo que se le entregó el 30/11 (la app marca métrica por métrica si coincide).
-- Unificar el archivo de parámetros: hoy hay dos (`streamlit/calibration.json` y `config/parametros.json`). Al borrar `streamlit/` queda el segundo.
 - Correr un paso 02 (Cellpose) desde la app con GPU y revisar las máscaras (en esta migración sólo se comprobó que Cellpose 4.0.6 y torch se instalan y ven la GPU).
 - Probar el botón "Abrir en Napari" con una persona mirando la pantalla (no se abrió una ventana en esta migración).
 - Probar desde un clon limpio (`git clone` + `./run_app.sh`).
-- Borrar `streamlit/`, `requirements.txt` (reemplazado por `pyproject.toml`) y las secciones de Streamlit del README.
+- Hecho: se borraron `streamlit/`, `requirements.txt` (reemplazado por `pyproject.toml` y `uv.lock`), `generate_report.py` y `test_pca.py` (scripts sueltos que importaban la app anterior y usaban el preparado como réplica).
 
 ## Otras notas
 

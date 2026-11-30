@@ -7,7 +7,7 @@ name = "astrocitos"
 version = "0.1.0"
 description = "Astrocitos GFAP+ en confocal (hipoxia y control): paquete de análisis, API y app web"
 requires-python = ">=3.12,<3.13"
-# Las versiones científicas son las de requirements.txt (el entorno de Streamlit con que se generó data/processed):
+# Las versiones científicas son las del entorno de la app Streamlit anterior, con que se generó data/processed:
 # la migración no cambia la ciencia. Subirlas es una decisión aparte, con su comparación.
 dependencies = [
     "numpy==2.2.6",
@@ -15,7 +15,7 @@ dependencies = [
     "scikit-image==0.25.2",
     "tifffile==2023.2.28",
     "pandas==2.3.2",
-    # Modelo mixto secundario de src/astrocitos/inferencia.py (versión de requirements.txt).
+    # Modelo mixto secundario de src/astrocitos/inferencia.py (la del entorno anterior).
     "statsmodels==0.14.5",
     "skan==0.13.0",
     "numba==0.61.2",
