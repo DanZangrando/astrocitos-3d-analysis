@@ -9,3 +9,5 @@ web/out/
 # Salidas de calibración y estado de tareas de la app: locales, nunca en git
 data/calibracion/
 data/tareas/
+# Caché de resultados derivados (se rehacen por huella de entradas)
+data/resultados/

@@ -1,0 +1,108 @@
+== Tabla principal: diferencia Hipoxia - CTL [IC 95 %] y p por nivel
+
+### total_branch_length_um
+  celula       n=714/614 CTL=90.9  dif=-27 [-34.1, -19.8] (-30 %)  test_app=MW p=2.03e-10
+  preparado    n=23/21   CTL=75.1  dif=-21.7 [-39.3, -4.04] (-29 %)  test_app=Welch p=0.0175
+  carpeta_app  n=4/3     CTL=97.8  dif=-35.8 [-82.2, +10.6] (-37 %)  test_app=Student p=0.125
+  carpeta      n=4/3     CTL=79.2  dif=-26.3 [-68.8, +16.2] (-33 %)  test_app=Student p=0.197
+  preparado (lógica informe) test=Welch stat=2.497 p=0.0175 mediana CTL=72.9 Hip=46.6
+  carpeta: permutación exacta p=0.171 (de 35); MW exacto p=0.114; Welch p=0.165; d=-1.14; potencia t (α=0,05) para ese d=0.23
+  mixto        dif=-30.4 [-75.9, +15.2] p(t5)=0.147 p(z)=0.0864 ICC carpeta=0.087 ICC prep=0.137 conv=True
+  mixto +tanda dif=-35 [-81.7, +11.8] p(t5)=0.112 p(z)=0.0544 ICC carpeta=0.099 ICC prep=0.108 conv=True tanda={'C(tanda)[T.26-07-23]': 18.598, 'C(tanda)[T.sin_tanda]': -52.573} p={'C(tanda)[T.26-07-23]': 0.0214, 'C(tanda)[T.sin_tanda]': 0.0473}
+
+### auc
+  celula       n=714/614 CTL=60  dif=-18.1 [-22.7, -13.5] (-30 %)  test_app=MW p=1.16e-11
+  preparado    n=23/21   CTL=50.1  dif=-14.8 [-27, -2.56] (-29 %)  test_app=Welch p=0.0193
+  carpeta_app  n=4/3     CTL=64.7  dif=-24 [-54.5, +6.51] (-37 %)  test_app=Student p=0.119
+  carpeta      n=4/3     CTL=52.9  dif=-17.9 [-47, +11.1] (-34 %)  test_app=Student p=0.196
+  preparado (lógica informe) test=Welch stat=2.460 p=0.0193 mediana CTL=48.2 Hip=30.8
+  carpeta: permutación exacta p=0.171 (de 35); MW exacto p=0.114; Welch p=0.165; d=-1.14; potencia t (α=0,05) para ese d=0.23
+  mixto        dif=-20.3 [-50.1, +9.51] p(t5)=0.14 p(z)=0.08 ICC carpeta=0.089 ICC prep=0.143 conv=True
+  mixto +tanda dif=-23.3 [-54.1, +7.44] p(t5)=0.109 p(z)=0.0513 ICC carpeta=0.104 ICC prep=0.110 conv=True tanda={'C(tanda)[T.26-07-23]': 12.892, 'C(tanda)[T.sin_tanda]': -33.961} p={'C(tanda)[T.26-07-23]': 0.0142, 'C(tanda)[T.sin_tanda]': 0.0482}
+
+### critical_radius_um
+  celula       n=714/614 CTL=6.77  dif=-1.26 [-1.7, -0.81] (-19 %)  test_app=MW p=3.26e-05
+  preparado    n=23/21   CTL=6.02  dif=-1.31 [-2.38, -0.236] (-22 %)  test_app=MW p=0.0656
+  carpeta_app  n=4/3     CTL=7.17  dif=-1.71 [-3.86, +0.436] (-24 %)  test_app=Student p=0.107
+  carpeta      n=4/3     CTL=6.29  dif=-1.57 [-4.08, +0.941] (-25 %)  test_app=Student p=0.17
+  preparado (lógica informe) test=MW stat=320.000 p=0.0656 mediana CTL=5.75 Hip=4.5
+  carpeta: permutación exacta p=0.114 (de 35); MW exacto p=0.229; Welch p=0.148; d=-1.22; potencia t (α=0,05) para ese d=0.26
+  mixto        dif=-1.49 [-3.47, +0.494] p(t5)=0.111 p(z)=0.0535 ICC carpeta=0.038 ICC prep=0.080 conv=True
+  mixto +tanda dif=-1.79 [-3.96, +0.377] p(t5)=0.087 p(z)=0.0337 ICC carpeta=0.054 ICC prep=0.051 conv=True tanda={'C(tanda)[T.26-07-23]': 1.016, 'C(tanda)[T.sin_tanda]': -3.805} p={'C(tanda)[T.26-07-23]': 0.009, 'C(tanda)[T.sin_tanda]': 0.0065}
+
+### ramification_index
+  celula       n=714/614 CTL=2.06  dif=+0.0392 [-0.00587, +0.0843] (+2 %)  test_app=MW p=1.57e-05
+  preparado    n=23/21   CTL=2.01  dif=+0.0586 [-0.0378, +0.155] (+3 %)  test_app=MW p=0.0435
+  carpeta_app  n=4/3     CTL=2.04  dif=+0.0672 [-0.0897, +0.224] (+3 %)  test_app=Student p=0.348
+  carpeta      n=4/3     CTL=2.01  dif=+0.0638 [-0.124, +0.251] (+3 %)  test_app=Student p=0.438
+  preparado (lógica informe) test=MW stat=156.000 p=0.0435 mediana CTL=2 Hip=2.06
+  carpeta: permutación exacta p=0.343 (de 35); MW exacto p=0.400; Welch p=0.421; d=0.64; potencia t (α=0,05) para ese d=0.11
+  mixto        dif=+0.06 [-0.098, +0.218] p(t5)=0.374 p(z)=0.329 ICC carpeta=0.027 ICC prep=0.025 conv=True
+  mixto +tanda dif=+0.0788 [-0.099, +0.257] p(t5)=0.306 p(z)=0.255 ICC carpeta=0.037 ICC prep=0.018 conv=True tanda={'C(tanda)[T.26-07-23]': -0.053, 'C(tanda)[T.sin_tanda]': 0.336} p={'C(tanda)[T.26-07-23]': 0.0875, 'C(tanda)[T.sin_tanda]': 0.0059}
+
+### n_junctions
+  celula       n=714/614 CTL=12.8  dif=-4.01 [-5.2, -2.81] (-31 %)  test_app=MW p=1.67e-07
+  preparado    n=23/21   CTL=9.8  dif=-2.9 [-5.51, -0.288] (-30 %)  test_app=Welch p=0.0306
+  carpeta_app  n=4/3     CTL=13.9  dif=-5.43 [-13.2, +2.35] (-39 %)  test_app=Student p=0.157
+  carpeta      n=4/3     CTL=10.4  dif=-3.53 [-9.62, +2.56] (-34 %)  test_app=Student p=0.218
+  preparado (lógica informe) test=Welch stat=2.255 p=0.0306 mediana CTL=9 Hip=6.5
+  carpeta: permutación exacta p=0.229 (de 35); MW exacto p=0.229; Welch p=0.184; d=-1.08; potencia t (α=0,05) para ese d=0.21
+  mixto        dif=-4.66 [-12.4, +3.04] p(t5)=0.181 p(z)=0.12 ICC carpeta=0.091 ICC prep=0.117 conv=True
+  mixto +tanda dif=-5.34 [-14, +3.31] p(t5)=0.173 p(z)=0.112 ICC carpeta=0.118 ICC prep=0.110 conv=True tanda={'C(tanda)[T.26-07-23]': 2.532, 'C(tanda)[T.sin_tanda]': -8.134} p={'C(tanda)[T.26-07-23]': 0.0704, 'C(tanda)[T.sin_tanda]': 0.0763}
+
+### n_branches
+  celula       n=714/614 CTL=23.9  dif=-6.72 [-8.79, -4.65] (-28 %)  test_app=MW p=5.53e-07
+  preparado    n=23/21   CTL=19.1  dif=-5.13 [-9.86, -0.404] (-27 %)  test_app=MW p=0.0881
+  carpeta_app  n=4/3     CTL=25.8  dif=-9.2 [-22.7, +4.34] (-36 %)  test_app=Student p=0.166
+  carpeta      n=4/3     CTL=20.1  dif=-6.27 [-17.1, +4.55] (-31 %)  test_app=Student p=0.216
+  preparado (lógica informe) test=MW stat=314.500 p=0.0881 mediana CTL=19 Hip=13
+  carpeta: permutación exacta p=0.200 (de 35); MW exacto p=0.114; Welch p=0.183; d=-1.08; potencia t (α=0,05) para ese d=0.21
+  mixto        dif=-7.91 [-23, +7.2] p(t5)=0.236 p(z)=0.178 ICC carpeta=0.121 ICC prep=0.111 conv=True
+  mixto +tanda dif=-8.97 [-22.6, +4.66] p(t5)=0.151 p(z)=0.0906 ICC carpeta=0.100 ICC prep=0.100 conv=True tanda={'C(tanda)[T.26-07-23]': 4.274, 'C(tanda)[T.sin_tanda]': -13.919} p={'C(tanda)[T.26-07-23]': 0.0624, 'C(tanda)[T.sin_tanda]': 0.0667}
+
+### tortuosity_mean
+  celula       n=714/614 CTL=1.11  dif=+0.00549 [-0.00576, +0.0168] (+0 %)  test_app=MW p=0.889
+  preparado    n=23/21   CTL=1.1  dif=-0.00151 [-0.00641, +0.00338] (-0 %)  test_app=Student p=0.543
+  carpeta_app  n=4/3     CTL=1.11  dif=+0.00977 [-0.00854, +0.0281] (+1 %)  test_app=Student p=0.232
+  carpeta      n=4/3     CTL=1.1  dif=-0.00108 [-0.0144, +0.0122] (-0 %)  test_app=Student p=0.846
+  preparado (lógica informe) test=Welch stat=0.627 p=0.534 mediana CTL=1.1 Hip=1.09
+  carpeta: permutación exacta p=0.886 (de 35); MW exacto p=0.400; Welch p=0.825; d=-0.16; potencia t (α=0,05) para ese d=0.05
+  mixto        dif=+0.00716 [-0.0123, +0.0266] p(t5)=0.387 p(z)=0.343 ICC carpeta=0.003 ICC prep=0.000 conv=True
+  mixto +tanda dif=+0.00608 [-0.0124, +0.0246] p(t5)=0.437 p(z)=0.399 ICC carpeta=0.003 ICC prep=0.000 conv=True tanda={'C(tanda)[T.26-07-23]': -0.005, 'C(tanda)[T.sin_tanda]': -0.029} p={'C(tanda)[T.26-07-23]': 0.3825, 'C(tanda)[T.sin_tanda]': 0.2698}
+
+### n_endpoints
+  celula       n=714/614 CTL=9.36  dif=-1.41 [-2.02, -0.796] (-15 %)  test_app=MW p=0.00079
+  preparado    n=23/21   CTL=8.04  dif=-0.805 [-2.2, +0.593] (-10 %)  test_app=MW p=0.315
+  carpeta_app  n=4/3     CTL=9.91  dif=-2.09 [-5.85, +1.68] (-21 %)  test_app=Student p=0.238
+  carpeta      n=4/3     CTL=8.37  dif=-1.15 [-3.93, +1.63] (-14 %)  test_app=Student p=0.348
+  preparado (lógica informe) test=MW stat=284.500 p=0.315 mediana CTL=8 Hip=7
+  carpeta: permutación exacta p=0.457 (de 35); MW exacto p=0.629; Welch p=0.304; d=-0.79; potencia t (α=0,05) para ese d=0.14
+  mixto        dif=-1.65 [-5.32, +2.02] p(t5)=0.3 p(z)=0.247 ICC carpeta=0.080 ICC prep=0.104 conv=True
+  mixto +tanda dif=-1.94 [-5.69, +1.81] p(t5)=0.241 p(z)=0.184 ICC carpeta=0.086 ICC prep=0.094 conv=True tanda={'C(tanda)[T.26-07-23]': 0.982, 'C(tanda)[T.sin_tanda]': -3.572} p={'C(tanda)[T.26-07-23]': 0.1357, 'C(tanda)[T.sin_tanda]': 0.103}
+
+### peak_intersections
+  celula       n=714/614 CTL=7.38  dif=-0.961 [-1.33, -0.593] (-13 %)  test_app=MW p=0.00018
+  preparado    n=23/21   CTL=6.67  dif=-0.722 [-1.67, +0.231] (-11 %)  test_app=MW p=0.253
+  carpeta_app  n=4/3     CTL=7.69  dif=-1.36 [-3.61, +0.894] (-18 %)  test_app=Student p=0.208
+  carpeta      n=4/3     CTL=6.91  dif=-0.962 [-3.73, +1.81] (-14 %)  test_app=MW p=0.858
+  preparado (lógica informe) test=MW stat=289.500 p=0.253 mediana CTL=7 Hip=6
+  carpeta: permutación exacta p=0.686 (de 35); MW exacto p=0.857; Welch p=0.351; d=-0.71; potencia t (α=0,05) para ese d=0.12
+  mixto        dif=-1.12 [-3.38, +1.14] p(t5)=0.26 p(z)=0.204 ICC carpeta=0.088 ICC prep=0.074 conv=True
+  mixto +tanda dif=-1.37 [-3.9, +1.17] p(t5)=0.224 p(z)=0.166 ICC carpeta=0.118 ICC prep=0.051 conv=True tanda={'C(tanda)[T.26-07-23]': 0.69, 'C(tanda)[T.sin_tanda]': -3.029} p={'C(tanda)[T.26-07-23]': 0.0346, 'C(tanda)[T.sin_tanda]': 0.01}
+
+== Multiplicidad: métricas de la app ( 21 ) con p<0,05 por nivel
+  celula       p<0,05: 17   tras BH: 17   -> ['critical_radius_um', 'peak_intersections', 'auc', 'nucleus_volume_um3', 'nucleus_sphericity', 'n_branches', 'total_branch_length_um', 'mean_branch_length_um', 'n_endpoints', 'n_junctions', 'tortuosity_max', 'ramification_index', 'termination_index', 'branch_length_p75_um', 'branch_length_std_um', 'branch_length_cv', 'n_connected_components']
+  preparado    p<0,05:  8   tras BH:  0   -> ['auc', 'nucleus_volume_um3', 'nucleus_sphericity', 'total_branch_length_um', 'n_junctions', 'ramification_index', 'termination_index', 'branch_length_std_um']
+  carpeta_app  p<0,05:  2   tras BH:  1   -> ['branch_length_cv', 'n_connected_components']
+  carpeta      p<0,05:  0   tras BH:  0   -> []
+  carpeta perm exacta p<0,05: 0 (mínimo posible = 0.0571)
+
+== Potencia con 4 vs 3 carpetas (t de dos colas, α=0,05)
+  d detectable con 80 %: 2.68
+  potencia para d=0.5: 0.08
+  potencia para d=1: 0.19
+  potencia para d=1.5: 0.36
+  potencia para d=2: 0.56
+  unidades por grupo para d=1.0 con 80 %: 17
+  unidades por grupo para d=1.5 con 80 %: 9
+  Mann-Whitney exacto 4 vs 3: p mínimo bilateral = 0.0571

@@ -1,0 +1,8 @@
+/tmp/claude-1000/-home-daniel-Documents-astrocitos-3d-analysis--claude-worktrees-streamlit-to-nextjs-migration-02eb6d/a9d86444-eeff-4ddc-a254-ffeca1f7a2ff/scratchpad/biostat/04_chequeos.py:11: FutureWarning: DataFrameGroupBy.apply operated on the grouping columns. This behavior is deprecated, and in a future version of pandas the grouping columns will be excluded from the operation. Either pass `include_groups=False` to exclude the groupings or explicitly select the grouping columns after groupby to silence this warning.
+  cands["AUC de la curva media por preparado"] = pcurve.groupby(["grupo","preparado"]).apply(tr).rename("v").reset_index()
+AUC de la curva media por preparado: mediana CTL 53.50 IQR 36.14-81.05 | Hip 40.43 IQR 28.27-53.21 | t=2.576 p=0.0143
+media de AUC por preparado: mediana CTL 53.50 IQR 36.14-81.05 | Hip 40.43 IQR 28.27-53.21 | t=2.576 p=0.0143
+mediana de AUC por preparado: mediana CTL 48.25 IQR 27.38-64.88 | Hip 30.75 IQR 26.00-45.25 | t=2.460 p=0.0193
+Informe: CTL 53.50 [36.14-81.05], Hip 40.43 [28.27-53.21], t=2.576 p=0.014
+sujeto=preparado: interacción F=2.569 p sin corregir=1.66e-08  p GG (eps=0.0442)=0.0765
+sujeto=carpeta: interacción F=1.5442 p sin corregir=0.0169  p GG (eps=0.0257)=0.269

@@ -1,0 +1,111 @@
+Preparados sin carpeta procesada: 0
+
+== Merge esqueleto x sholl_summary por label
+merge_ok
+True    1328
+Name: count, dtype: int64
+
+== Conteo global
+grupos: {'CTL': 4, 'Hipoxia': 3}
+preparados por grupo: {'CTL': 23, 'Hipoxia': 21}
+celulas por grupo: {'CTL': 714, 'Hipoxia': 614}
+curvas (celulas con Sholl) por grupo: {'CTL': 714, 'Hipoxia': 614}
+radios por curva: {'count': 1328.0, 'mean': 51.0, 'std': 0.0, 'min': 51.0, '25%': 51.0, '50%': 51.0, '75%': 51.0, 'max': 51.0}
+filas de la tabla del mixedlm de la app: 67728
+
+== Preparados por carpeta y tanda
+tanda              01-08-23  26-07-23  sin_tanda  total
+grupo   carpeta                                        
+CTL     CTL 1-2           3         4          0      7
+        CTL 10-08         2         2          0      4
+        CTL 25-1          0         3          2      5
+        CTL 27-04         4         3          0      7
+Hipoxia hip 21-09         4         3          0      7
+        hip 27-07         2         4          0      6
+        hip 4-8           4         4          0      8
+
+Preparados por grupo y tanda
+tanda    01-08-23  26-07-23  sin_tanda
+grupo                                 
+CTL             9        12          2
+Hipoxia        10        11          0
+
+== Celulas por preparado
+  grupo   carpeta     tanda                                        preparado  n_celulas
+    CTL   CTL 1-2  01-08-23   Inmuno 01-08-23 glia limitante.lif - ctl 102 a         29
+    CTL   CTL 1-2  01-08-23   Inmuno 01-08-23 glia limitante.lif - ctl 102 b         44
+    CTL   CTL 1-2  01-08-23   Inmuno 01-08-23 glia limitante.lif - ctl 102 c         40
+    CTL   CTL 1-2  26-07-23                         Inmuno 26-07-23-CTL-1-2a         32
+    CTL   CTL 1-2  26-07-23                         Inmuno 26-07-23-CTL-1-2b         33
+    CTL   CTL 1-2  26-07-23                         Inmuno 26-07-23-CTL-1-2c         20
+    CTL   CTL 1-2  26-07-23                         Inmuno 26-07-23-CTL-1-2d         84
+    CTL CTL 10-08  01-08-23  Inmuno 01-08-23 glia limitante.lif - ctl 1008 b         47
+    CTL CTL 10-08  01-08-23  Inmuno 01-08-23 glia limitante.lif - ctl 1008 c         22
+    CTL CTL 10-08  26-07-23                        Inmuno 26-07-23-CTL-10-8b         32
+    CTL CTL 10-08  26-07-23                        Inmuno 26-07-23-CTL-10-8c         38
+    CTL  CTL 25-1  26-07-23                        Inmuno 26-07-23-CTL-25-1a          8
+    CTL  CTL 25-1  26-07-23                        Inmuno 26-07-23-CTL-25-1b         48
+    CTL  CTL 25-1  26-07-23                        Inmuno 26-07-23-CTL-25-1c         28
+    CTL  CTL 25-1 sin_tanda                                         ctl 2501         12
+    CTL  CTL 25-1 sin_tanda                                       ctl 2501 b          5
+    CTL CTL 27-04  01-08-23    Inmuno 01-08-23 glia limitante.lif - ctl 2704         32
+    CTL CTL 27-04  01-08-23  Inmuno 01-08-23 glia limitante.lif - ctl 2704 b         19
+    CTL CTL 27-04  01-08-23  Inmuno 01-08-23 glia limitante.lif - ctl 2704 c         20
+    CTL CTL 27-04  01-08-23  Inmuno 01-08-23 glia limitante.lif - ctl 2704 d         28
+    CTL CTL 27-04  26-07-23                        Inmuno 26-07-23-CTL-27-4a         30
+    CTL CTL 27-04  26-07-23                        Inmuno 26-07-23-CTL-27-4b         22
+    CTL CTL 27-04  26-07-23                        Inmuno 26-07-23-CTL-27-4c         41
+Hipoxia hip 21-09  01-08-23   Inmuno 01-08-23 glia limitante.lif - 2109 hipo         28
+Hipoxia hip 21-09  01-08-23 Inmuno 01-08-23 glia limitante.lif - hipo 2109 b         22
+Hipoxia hip 21-09  01-08-23 Inmuno 01-08-23 glia limitante.lif - hipo 2109 c         21
+Hipoxia hip 21-09  01-08-23 Inmuno 01-08-23 glia limitante.lif - hipo 2109 d         16
+Hipoxia hip 21-09  26-07-23                        Inmuno 26-07-23-hip-21-9a         35
+Hipoxia hip 21-09  26-07-23                        Inmuno 26-07-23-hip-21-9b         27
+Hipoxia hip 21-09  26-07-23                        Inmuno 26-07-23-hip-21-9c         10
+Hipoxia hip 27-07  01-08-23 Inmuno 01-08-23 glia limitante.lif - hipo 2707 a         30
+Hipoxia hip 27-07  01-08-23 Inmuno 01-08-23 glia limitante.lif - hipo 2707 b         45
+Hipoxia hip 27-07  26-07-23                        Inmuno 26-07-23-hip-27-7a         45
+Hipoxia hip 27-07  26-07-23                        Inmuno 26-07-23-hip-27-7b         40
+Hipoxia hip 27-07  26-07-23                        Inmuno 26-07-23-hip-27-7c         33
+Hipoxia hip 27-07  26-07-23                        Inmuno 26-07-23-hip-27-7d         27
+Hipoxia   hip 4-8  01-08-23  Inmuno 01-08-23 glia limitante.lif - hipo 408 a         28
+Hipoxia   hip 4-8  01-08-23  Inmuno 01-08-23 glia limitante.lif - hipo 408 b         38
+Hipoxia   hip 4-8  01-08-23  Inmuno 01-08-23 glia limitante.lif - hipo 408 c          5
+Hipoxia   hip 4-8  01-08-23  Inmuno 01-08-23 glia limitante.lif - hipo 408 d         12
+Hipoxia   hip 4-8  26-07-23                         Inmuno 26-07-23-hip-4-8a         42
+Hipoxia   hip 4-8  26-07-23                         Inmuno 26-07-23-hip-4-8b         27
+Hipoxia   hip 4-8  26-07-23                         Inmuno 26-07-23-hip-4-8c         35
+Hipoxia   hip 4-8  26-07-23                         Inmuno 26-07-23-hip-4-8d         48
+
+Resumen celulas por preparado, por grupo:
+         count       mean        std  min   25%   50%   75%   max
+grupo                                                            
+CTL       23.0  31.043478  16.372033  5.0  21.0  30.0  39.0  84.0
+Hipoxia   21.0  29.238095  11.945312  5.0  22.0  28.0  38.0  48.0
+
+== Celulas por carpeta
+                   n_prep  n_celulas
+grupo   carpeta                     
+CTL     CTL 1-2         7        282
+        CTL 10-08       4        139
+        CTL 25-1        5        101
+        CTL 27-04       7        192
+Hipoxia hip 21-09       7        159
+        hip 27-07       6        220
+        hip 4-8         8        235
+
+== Celulas por carpeta y tanda
+tanda              01-08-23  26-07-23  sin_tanda
+grupo   carpeta                                 
+CTL     CTL 1-2         113       169          0
+        CTL 10-08        69        70          0
+        CTL 25-1          0        84         17
+        CTL 27-04        99        93          0
+Hipoxia hip 21-09        87        72          0
+        hip 27-07        75       145          0
+        hip 4-8          83       152          0
+
+== Nucleos: candidatos a astrocito vs celulas con esqueleto
+total candidatos: 1636  total esqueletos: 1328
+esqueletos con nucleo candidato del mismo label: {'both': 1328, 'left_only': 0, 'right_only': 0}
+preparados donde candidatos != esqueletos: 44

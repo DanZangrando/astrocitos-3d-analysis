@@ -1,0 +1,50 @@
+== 1. mixedlm de la app (filas = célula x radio, intercepto aleatorio por carpeta)
+                             Coef. Std.Err.        z  P>|z|  [0.025  0.975]
+Intercept                    3.784    0.333   11.374  0.000   3.132   4.437
+group[T.Hypoxia]            -0.796    0.508   -1.567  0.117  -1.792   0.200
+radius_um                   -0.100    0.002  -55.771  0.000  -0.103  -0.096
+group[T.Hypoxia]:radius_um  -0.012    0.003   -4.392  0.000  -0.017  -0.006
+Group Var                    0.440    0.113                                
+filas: 67728  grupos: 7
+
+== 2. curvas medias por preparado; intercepto+pendiente aleatorios por carpeta; VC preparado
+                       Coef. Std.Err.        z  P>|z|  [0.025  0.975]
+Intercept              3.605    0.343   10.515  0.000   2.933   4.277
+group[T.Hypoxia]      -0.598    0.518   -1.156  0.248  -1.613   0.416
+r10                   -0.967    0.088  -11.005  0.000  -1.139  -0.795
+group[T.Hypoxia]:r10  -0.133    0.128   -1.034  0.301  -0.384   0.119
+Group Var              0.384    0.283                                
+Group x r10 Cov       -0.047    0.058                                
+r10 Var                0.007    0.018                                
+prep Var               0.374    0.096                                
+prep_r Var             0.091    0.027                                
+interacción por 10 µm: -0.133 [-0.462, 0.197] p(z)=0.301 p(t5)=0.348  conv=True
+misma tabla por preparado, sólo intercepto por carpeta: interacción -0.148 SE 0.075 p=0.048
+
+== 3. dos etapas: pendiente por célula -> preparado (mediana) -> carpeta (media)
+  pend: CTL -0.1098 Hip -0.1111  dif=-0.0013 intersecc/µm [-0.0345, +0.0319] Welch p=0.911  perm exacta p=0.914
+   por carpeta: [{'group': 'CTL', 'carpeta': 'CTL 1-2', 'pend': -0.1187}, {'group': 'CTL', 'carpeta': 'CTL 10-08', 'pend': -0.1337}, {'group': 'CTL', 'carpeta': 'CTL 25-1', 'pend': -0.0841}, {'group': 'CTL', 'carpeta': 'CTL 27-04', 'pend': -0.1027}, {'group': 'Hypoxia', 'carpeta': 'hip 21-09', 'pend': -0.115}, {'group': 'Hypoxia', 'carpeta': 'hip 27-07', 'pend': -0.1078}, {'group': 'Hypoxia', 'carpeta': 'hip 4-8', 'pend': -0.1104}]
+   nivel célula (n=714/614): MW p=0.743
+  pend_desc: CTL -0.1908 Hip -0.1594  dif=+0.0314 intersecc/µm [-0.0896, +0.1524] Welch p=0.508  perm exacta p=0.800
+   por carpeta: [{'group': 'CTL', 'carpeta': 'CTL 1-2', 'pend_desc': -0.1675}, {'group': 'CTL', 'carpeta': 'CTL 10-08', 'pend_desc': -0.3092}, {'group': 'CTL', 'carpeta': 'CTL 25-1', 'pend_desc': -0.151}, {'group': 'CTL', 'carpeta': 'CTL 27-04', 'pend_desc': -0.1353}, {'group': 'Hypoxia', 'carpeta': 'hip 21-09', 'pend_desc': -0.1322}, {'group': 'Hypoxia', 'carpeta': 'hip 27-07', 'pend_desc': -0.1576}, {'group': 'Hypoxia', 'carpeta': 'hip 4-8', 'pend_desc': -0.1883}]
+   nivel célula (n=714/614): MW p=0.0504
+
+== 4. punto a punto + FDR (lógica de la app)
+  nivel célula: 49 de 49 radios significativos (FDR); rango 0.5–24.5 µm
+  nivel carpeta (opción 'Por Individuo'): 0 de 49; p crudo mínimo 0.0023
+
+== 5. ANOVA mixta (pingouin, sujeto = preparado), como generate_report.py, sobre los datos actuales
+        Source         SS  DF1   DF2        MS         F   p-unc  p-GG-corr     np2     eps sphericity  W-spher  p-spher
+0        group   241.2086    1    42  241.2086    6.3227  0.0158        NaN  0.1308     NaN        NaN      NaN      NaN
+1    radius_um  3011.8438   50  2100   60.2369  139.8491  0.0000        0.0  0.7690  0.0442      False      0.0      0.0
+2  Interaction    55.3278   50  2100    1.1066    2.5690  0.0000        NaN  0.0576     NaN        NaN      NaN      NaN
+  mismo con sujeto = carpeta:
+        Source        SS  DF1  DF2       MS        F   p-unc     np2     eps
+0        group   77.4026    1    5  77.4026   3.5202  0.1195  0.4132     NaN
+1    radius_um  523.7178   50  250  10.4744  41.1539  0.0000  0.8917  0.0257
+2  Interaction   19.6512   50  250   0.3930   1.5442  0.0169  0.2360     NaN
+
+== 6. AUC: sholl_summary.auc frente a trapecios sobre sholl_2d_native
+  correlación: 1.0  cociente mediano: 1.0
+  auc: mediana de medianas CTL 48.25 Hip 30.75; Welch t=2.460 p=0.0193
+  auc_trapz: mediana de medianas CTL 48.25 Hip 30.75; Welch t=2.460 p=0.0193
