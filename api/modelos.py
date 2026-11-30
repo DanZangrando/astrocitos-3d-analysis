@@ -485,3 +485,228 @@ class Inferencia(BaseModel):
     sholl: Sholl
     pca: PCA
     referencia_entregada: ReferenciaEntregada
+
+
+# ---------------------------------------------------------------- Análisis a nivel célula (astrocitos.celulas)
+
+
+class ProcedenciaCelulas(Procedencia):
+    version_celulas: str
+    semilla: int
+    n_boot: int
+
+
+class Decil(BaseModel):
+    decil: float
+    ctl: Num
+    hip: Num
+    diferencia: Num
+    ic95: list[Num]
+    porcentaje: Num
+    t: Num = None
+
+
+class DecilesAnimal(BaseModel):
+    grupo: str
+    animal: str
+    deciles: list[Num]
+    n_celulas: int
+
+
+class TestGlobal(BaseModel):
+    estadistico: str
+    valor: Num
+    p_perm: Num
+    n_asignaciones: int
+
+
+class Desplazamiento(BaseModel):
+    deciles: list[Decil]
+    animales: list[DecilesAnimal]
+    test_global: TestGlobal
+
+
+class Corte(BaseModel):
+    percentil_global: float
+    valor: Num
+    criterio: str
+
+
+class MorfoAnimal(BaseModel):
+    grupo: str
+    animal: str
+    proporcion_grandes: Num
+    tercios: list[Num] = []
+
+
+class DiferenciaGl(BaseModel):
+    estimacion: Num
+    ic95: list[Num]
+    gl: Num = None
+    p: Num = None
+
+
+class Morfotipos(BaseModel):
+    corte: Corte
+    terciles_globales: list[Num] = []
+    animales: list[MorfoAnimal]
+    por_grupo: dict[str, Num]
+    diferencia: DiferenciaGl
+    permutacion: Permutacion
+
+
+class Bootstrap(BaseModel):
+    n_boot: int
+    semilla: int
+    metodo: str
+    estimacion: Num
+    ic95_bootstrap: list[Num]
+    ee_bootstrap: Num
+    ic95_welch: list[Num]
+    ee_welch: Num
+    ancho_relativo: Num
+    remuestras_de_animales_distintas: dict[str, int]
+    nota: str
+
+
+class ParControl(BaseModel):
+    grupo: str
+    animal_1: str
+    animal_2: str
+    n: list[int]
+    p_mann_whitney: Num
+    p_t: Num
+
+
+class ControlNegativo(BaseModel):
+    pares: list[ParControl]
+    n_pares: int
+    significativos_mann_whitney: int
+    significativos_t: int
+    mediana_p_mann_whitney: Num
+    mediana_p_t: Num
+    esperado_si_las_celulas_fueran_replicas: Num
+
+
+class EfectoDiseno(BaseModel):
+    celulas_por_animal_media: Num
+    deff_animal: Num
+    celulas_efectivas_por_animal: Num
+    nota: str
+
+
+class Componentes(BaseModel):
+    ajustado: bool | None = None
+    convergio: bool | None = None
+    optimizador: str | None = None
+    advertencias: list[str] | None = None
+    varianzas: dict[str, Num] | None = None
+    icc_animal: Num = None
+    icc_preparado: Num = None
+    formula: str | None = None
+    error: str | None = None
+    efecto_de_diseno: EfectoDiseno | None = None
+
+
+class CeldaPotencia(BaseModel):
+    animales_por_grupo: int
+    celulas_por_animal: int
+    potencia: Num
+
+
+class TablaPotencia(BaseModel):
+    efecto: Num
+    preparados_por_animal: int
+    tabla: list[CeldaPotencia]
+    var_media_animal_limite: Num = None
+    fraccion_de_varianza_por_celulas: dict[str, Num] = {}
+    definicion: str | None = None
+
+
+class DisenoProximo(BaseModel):
+    efecto_observado: TablaPotencia
+    d_1: TablaPotencia
+    supuestos: str
+
+
+class MetricaCelulas(BaseModel):
+    clave: str
+    n_animales: dict[str, int]
+    n_celulas: int
+    error: str | None = None
+    funcion_desplazamiento: Desplazamiento | None = None
+    morfotipos: Morfotipos | None = None
+    bootstrap_jerarquico: Bootstrap | None = None
+    control_negativo: ControlNegativo | None = None
+    componentes_de_varianza: Componentes | None = None
+    diseno_proximo: DisenoProximo | None = None
+
+
+class PendienteAnimal(BaseModel):
+    grupo: str
+    animal: str
+    n_celulas: int
+    pendiente: Num
+    r: Num = None
+
+
+class MediaPendientes(BaseModel):
+    estimacion: Num
+    ic95: list[Num]
+    gl: Num = None
+    p: Num = None
+    animales_con_pendiente_positiva: int | None = None
+
+
+class DiferenciaPendientes(BaseModel):
+    estimacion: Num
+    ic95: list[Num]
+    p_welch: Num
+    permutacion: Permutacion
+
+
+class MixtoRelacion(BaseModel):
+    formula: str | None = None
+    pendiente: Num = None
+    ee: Num = None
+    ic95_t: list[Num] = []
+    gl: int | None = None
+    convergio: bool | None = None
+    optimizador: str | None = None
+    advertencias: list[str] = []
+    de_pendiente_entre_animales: Num = None
+    ajustado: bool | None = None
+    error: str | None = None
+
+
+class Relacion(BaseModel):
+    x: str
+    y: str
+    escala: str | None = None
+    error: str | None = None
+    por_animal: list[PendienteAnimal] = []
+    media_entre_animales: MediaPendientes | None = None
+    diferencia_entre_grupos: DiferenciaPendientes | None = None
+    mixto: MixtoRelacion | None = None
+
+
+class Celulas(BaseModel):
+    procedencia: ProcedenciaCelulas
+    respuesta: str
+    p_minimo_entre_grupos: Num
+    metricas: list[MetricaCelulas]
+    relaciones_dentro_del_animal: list[Relacion]
+    bayesiano: str
+
+
+class PuntoCelulaXY(BaseModel):
+    grupo: str
+    animal: str
+    x: float
+    y: float
+
+
+class PuntosRelacion(BaseModel):
+    x: str
+    y: str
+    puntos: list[PuntoCelulaXY]

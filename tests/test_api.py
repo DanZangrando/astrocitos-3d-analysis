@@ -191,3 +191,41 @@ def test_documento_metodos(cliente, proyecto):
     r = cliente.get("/api/documentos/metodos")
     assert r.status_code == 200 and r.text.startswith("# Métodos")
     assert cliente.get("/api/documentos/..%2Fsecreto").status_code == 404
+
+
+def _celulas_doble():
+    perm = {"p": 5 / 35, "n_asignaciones": 35, "p_minimo_posible": 1 / 35, "estadistico": "|media Hipoxia − media CTL|"}
+    return {
+        "procedencia": {"fecha": "2026-11-30T19:30:00-0300", "commit": "abc", "astrocitos": "0.1.0", "version_inferencia": "2",
+                        "huella_entradas": "e" * 64, "entradas": ["skeletons/summary.csv"], "versiones": {}, "version_celulas": "1",
+                        "semilla": 1, "n_boot": 10},
+        "respuesta": "Para el efecto de la hipoxia, la unidad sigue siendo el animal.",
+        "p_minimo_entre_grupos": 1 / 35,
+        "metricas": [{
+            "clave": "total_branch_length_um", "n_animales": {"CTL": 4, "Hypoxia": 3}, "n_celulas": 1328,
+            "control_negativo": {"pares": [{"grupo": "CTL", "animal_1": "CTL A", "animal_2": "CTL B", "n": [10, 12], "p_mann_whitney": 1e-21, "p_t": 1e-19}],
+                                 "n_pares": 9, "significativos_mann_whitney": 8, "significativos_t": 8, "mediana_p_mann_whitney": 2.5e-5,
+                                 "mediana_p_t": 3.6e-5, "esperado_si_las_celulas_fueran_replicas": 0.45},
+            "morfotipos": {"corte": {"percentil_global": 0.75, "valor": 104.9, "criterio": "a ciegas"}, "animales": [{"grupo": "CTL", "animal": "CTL A", "proporcion_grandes": 0.2}],
+                           "por_grupo": {"CTL": 0.36, "Hypoxia": 0.15}, "diferencia": {"estimacion": -0.21, "ic95": [-0.49, 0.07]}, "permutacion": perm},
+        }],
+        "relaciones_dentro_del_animal": [{"x": "nucleus_volume_um3", "y": "total_branch_length_um", "error": "Falta alguna de las variables."}],
+        "bayesiano": "No incluido.",
+    }
+
+
+def test_celulas_con_doble(cliente, monkeypatch):
+    from astrocitos import celulas
+
+    llamadas = []
+    monkeypatch.setattr(celulas, "obtener", lambda usar_cache=True, escribir=True: llamadas.append(usar_cache) or _celulas_doble())
+    d = cliente.get("/api/celulas").json()
+    assert d["metricas"][0]["control_negativo"]["significativos_t"] == 8 and d["respuesta"].startswith("Para el efecto")
+    assert cliente.get("/api/celulas", params={"recalcular": True}).status_code == 200
+    assert llamadas == [True, False]
+
+
+def test_puntos_de_una_relacion(cliente):
+    r = cliente.get("/api/celulas/puntos", params={"x": "nucleus_volume_um3", "y": "total_branch_length_um"}).json()
+    assert r["puntos"] == [{"grupo": "CTL", "animal": "CTL A", "x": 50.0, "y": 3.0}]
+    assert cliente.get("/api/celulas/puntos", params={"x": "label", "y": "auc"}).status_code == 404

@@ -19,7 +19,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from astrocitos import corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, visor, vistas
+from astrocitos import celulas, corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, visor, vistas
 from astrocitos.segmentacion import cellpose_disponible
 
 from . import modelos as m
@@ -331,6 +331,25 @@ def tabla_inferencia():
     pd.DataFrame(filas).to_csv(buf, index=False)
     return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="inferencia_por_animal.csv"'})
+
+
+@app.get("/api/celulas", response_model=m.Celulas)
+def ver_celulas(recalcular: bool = False):
+    """Los análisis a nivel célula de ``astrocitos.celulas`` (con caché por huella). ``recalcular=true`` la ignora."""
+    return celulas.obtener(usar_cache=not recalcular)
+
+
+@app.get("/api/celulas/puntos", response_model=m.PuntosRelacion)
+def puntos_relacion(x: str, y: str):
+    """Los valores crudos de cada célula para una relación de ``celulas.RELACIONES``, para dibujarlos. No calcula nada."""
+    if (x, y) not in set(celulas.RELACIONES):
+        raise HTTPException(404, "Relación desconocida")
+    tabla = _celulas()
+    if x not in tabla.columns or y not in tabla.columns:
+        return {"x": x, "y": y, "puntos": []}
+    t = tabla.dropna(subset=[x, y])
+    return {"x": x, "y": y, "puntos": [{"grupo": r.grupo, "animal": r.carpeta, "x": float(getattr(r, x)), "y": float(getattr(r, y))}
+                                       for r in t[["grupo", "carpeta", x, y]].itertuples(index=False)]}
 
 
 DOCUMENTOS = {"metodos": ("docs", "estadistica", "metodos.md")}
