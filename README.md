@@ -4,16 +4,16 @@ Plataforma interactiva para la reconstrucción, segmentación y análisis morfol
 
 Este proyecto implementa un pipeline robusto para caracterizar la reactividad astrocitaria bajo condiciones experimentales (e.g., Hipoxia vs Control) utilizando biomarcadores topológicos validados.
 
-## 🚀 Características Principales
+## Características Principales
 
 *   **Pipeline Unificado**: Desde la imagen cruda (`.tif`/`.lif`) hasta la estadística, en 4 pasos estandarizados.
 *   **Segmentación Híbrida**: Combina **Cellpose** (Deep Learning) para núcleos y algoritmos de umbralización adaptativa para procesos gliales.
 *   **Análisis Topológico 2D Nativo**: Proyección inteligente y esqueletización basada en grafos para máxima resolución espacial.
 *   **Biomarcadores Robustos**: Cuantificación precisa de complejidad, volumen y ramificación.
-*   **Interfaz Interactiva**: Construida en **Streamlit** y **Napari** para validación visual inmediata.
-*   **Análisis Estadístico**: Comparación automatizada entre grupos evitando pseudoreplicación.
+*   **Interfaz Interactiva**: Next.js y FastAPI sobre un paquete Python, con Napari para la revisión en 3D.
+*   **Comparación entre grupos**: descriptiva por célula, preparado y carpeta; la estadística está en revisión.
 
-## 📊 Pipeline de Análisis
+## Pipeline de Análisis
 
 1.  **Calibración y Visualización**: Definición de escala física (µm/px) y control de calidad.
 2.  **Segmentación Nuclear**: Identificación de núcleos (DAPI) con Cellpose.
@@ -23,7 +23,7 @@ Este proyecto implementa un pipeline robusto para caracterizar la reactividad as
     *   Análisis de Sholl (intersecciones radiales).
     *   Topología de grafos (ramas y uniones).
 
-## 🔬 Biomarcadores Clave
+## Biomarcadores Clave
 
 El análisis se centra en 4 métricas validadas para describir la morfología astrocitaria:
 
@@ -34,44 +34,57 @@ El análisis se centra en 4 métricas validadas para describir la morfología as
 | **Longitud Total** | Suma de todas las ramas (volumen de exploración). |
 | **Número de Terminaciones** | Puntos finales de las ramas (división terminal). |
 
-## 💻 Instalación y Uso
+## Instalación y uso
 
-### Prerrequisitos
-*   **Python 3.10+**
-*   **CUDA Toolkit** (Recomendado para aceleración de GPU con Cellpose)
-
-### Instalación
-
-1.  Clonar el repositorio:
-    ```bash
-    git clone https://github.com/DanZangrando/astrocitos-3d-analysis.git
-    cd astrocitos-3d-analysis
-    ```
-
-2.  Instalar dependencias:
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-### Ejecución
-
-Iniciar la interfaz web de Streamlit:
+Requisitos: [uv](https://docs.astral.sh/uv/) (instala Python 3.12), Node 20.17 o posterior (sólo para compilar la interfaz) y, para Cellpose rápido, una GPU con CUDA.
 
 ```bash
-cd streamlit
-streamlit run Home.py
+git clone https://github.com/DanZangrando/astrocitos-3d-analysis.git
+cd astrocitos-3d-analysis
+./run_app.sh
 ```
 
-El dashboard se abrirá automáticamente en tu navegador (usualmente `http://localhost:8501`). Sigue las instrucciones paso a paso en el menú lateral.
+`run_app.sh` crea `.venv` si falta (con Cellpose, torch y Napari como extras; si no se pueden instalar, la app arranca igual y esos pasos figuran como no disponibles), compila la interfaz si cambió y abre la app en `http://127.0.0.1:8766`, sólo en esta PC.
 
-## 📂 Estructura del Proyecto
+A mano:
 
-*   `data/raw`: Imágenes crudas (entrada).
-*   `data/processed`: Resultados intermedios y finales organizados por preparado.
-*   `streamlit/`: Código de la aplicación web y páginas del pipeline.
-*   `paper/methodology/`: Documentación detallada de los métodos científicos.
-*   `scripts/`: Scripts auxiliares de pre-procesamiento batch.
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"            # base
+uv pip install --python .venv/bin/python -e ".[cellpose,visor]" # Cellpose/torch y Napari, opcionales
+.venv/bin/python -m pytest                                      # tests del paquete y de la API
+(cd web && npm install && npm run build)                        # interfaz estática en web/out
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8766
+```
 
-## 📄 Metodología
+Para desarrollar la interfaz: la API como arriba y `cd web && npm run dev` (reenvía `/api` a 127.0.0.1:8766).
+
+### Páginas
+
+Inicio, Pipeline (generada de `pipeline.yaml`), Calibración, Núcleos (Otsu y Cellpose), Filtrado, Esqueleto y Sholl, Preparado, Comparación y Corrida.
+En cada paso se pueden probar parámetros sobre un preparado: la calibración corre en segundo plano y escribe en `data/calibracion/`, nunca en `data/processed`.
+La corrida oficial usa `config/parametros.json` y se lanza desde Corrida.
+
+La comparación entre grupos es descriptiva (célula, mediana por preparado, media por carpeta, con su n), sin p-valores, mientras se revisa la unidad experimental.
+
+### La app anterior (Streamlit)
+
+Sigue en `streamlit/` como referencia hasta que se apruebe retirarla (`cd streamlit && streamlit run Home.py`, con `requirements.txt`).
+Qué página corresponde a cuál, y lo que falta, en [docs/migracion.md](docs/migracion.md).
+
+## Estructura del proyecto
+
+*   `src/astrocitos/`: la ciencia (segmentación, esqueleto, Sholl, resúmenes), sin interfaz.
+*   `api/`: FastAPI, rutas finas sobre el paquete.
+*   `web/`: interfaz Next.js.
+*   `tests/`: tests del paquete y de la API.
+*   `config/parametros.json`: parámetros de la corrida oficial.
+*   `data/raw`: imágenes crudas, `data/raw/<grupo>/<carpeta>/*.tif`.
+*   `data/processed`: corrida oficial, una carpeta por preparado.
+*   `streamlit/`: la app anterior, como referencia.
+*   `paper/methodology/`: métodos.
+*   `scripts/`: preprocesamiento por lotes y exportación del OpenAPI.
+
+## Metodología
 
 Para una descripción detallada de los algoritmos y librerías utilizadas, consultar [Methodology](paper/methodology/methodology.md).

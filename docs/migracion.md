@@ -1,0 +1,113 @@
+# Migración de Streamlit a Next.js + FastAPI
+
+Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
+
+| Capa | Dónde | Qué tiene |
+|---|---|---|
+| Ciencia | `src/astrocitos/` | Los cálculos de `streamlit/ui/`, sin interfaz y con tests |
+| API | `api/` | FastAPI: rutas finas que llaman al paquete, lanzan tareas y sirven vistas PNG |
+| Interfaz | `web/` | Next.js 16 (App Router, `output: "export"`), Tailwind 4, estilo de la cátedra |
+
+`./run_app.sh` levanta todo en `http://127.0.0.1:8766`. `streamlit/` sigue en el repositorio como referencia hasta que se apruebe retirarlo.
+
+## La ciencia no cambió
+
+- `segmentacion.py` (pasos 01 a 03) y `esqueleto_sholl.py` (paso 04) son copias de `streamlit/ui/pipeline.py` y
+  `streamlit/ui/pipeline_2d_unified.py`: mismos algoritmos, mismos valores por defecto y mismos nombres de archivo.
+  Único cambio: Cellpose se importa al usarlo, para que la app arranque sin él.
+- `corrida.correr_preparado` es `runner.run_pipeline_for` con la carpeta de salida como argumento y un aviso de avance.
+- Las versiones científicas de `pyproject.toml` son las de `requirements.txt` (numpy 2.2.6, scipy 1.16.1, scikit-image 0.25.2,
+  skan 0.13.0, tifffile 2023.2.28, pandas 2.3.2, cellpose 4.0.6, torch 2.8.0).
+- **Comprobado:** con el paquete, el paso 03 y el 04 sobre `Inmuno 26-07-23-CTL-1-2a` dan las mismas máscaras (igualdad
+  exacta de los TIFF) y las mismas tablas (`03_nucleus_metrics.csv`, `skeletons/summary.csv`, `sholl_2d.csv`, `sholl_summary.csv`)
+  que `data/processed`. El paso 04 está en `tests/test_ciencia.py`; el 03 tarda unos 3 minutos y corre con `ASTROCITOS_TEST_LENTO=1`.
+  Cellpose (paso 02) no se volvió a correr: su salida depende de la GPU y de la versión del modelo.
+- `streamlit/calibration.json` se copió a `config/parametros.json`, que es ahora el archivo de parámetros oficiales. Streamlit sigue leyendo el suyo:
+  si se edita uno, el otro no cambia.
+- El esquema de parámetros (`src/astrocitos/parametros.py`) usa las mismas claves que ese archivo, con los rangos de los controles de Streamlit.
+  La interfaz se dibuja desde el esquema.
+
+## Qué cambió en el uso
+
+- **Calibrar no pisa la corrida oficial.** Una calibración corre sobre un preparado y escribe en `data/calibracion/<tarea>/<preparado>/`,
+  tomando como entrada las salidas oficiales de los pasos anteriores. Antes, cada botón de Streamlit guardaba los parámetros en
+  `calibration.json` y sobrescribía `data/processed`.
+- **Guardar parámetros oficiales** es un botón aparte, con confirmación. La corrida oficial se recalcula desde la página Corrida.
+- **Tareas largas fuera de la petición:** un proceso por tarea, con estado en `data/tareas/<id>.json`, de a una por vez (candado de archivo, por la GPU).
+  Sobreviven a recargar la página; si el proceso muere, la tarea figura como interrumpida.
+- **Procedencia:** cada salida nueva deja `procedencia.json` (parámetros, commit, hash de la imagen, versiones). Las salidas actuales de `data/processed` no la tienen.
+- **Comparación entre grupos:** descriptiva. Ver abajo.
+
+## Páginas
+
+| Streamlit | App nueva | Notas |
+|---|---|---|
+| `Home.py` | `/` Inicio | Descripción, biomarcadores, estado por preparado. El inspector de `calibration.json` pasó a la página Corrida |
+| `01_ Calibración y Visualización` | `/calibracion/` | Vóxel detectado contra el oficial, canales, vista por plano o proyección, Napari 3D |
+| `02_ Umbral de Otsu y Segmentación con Cellpose` | `/nucleos/` | Máscaras sobre DAPI, calibración desde el paso 01 (necesita Cellpose) |
+| `03_ Filtrado de Nucleos de Astrocitos` | `/filtrado/` | Embudo, histogramas de volumen y circularidad, tabla por núcleo, calibración desde el 03 |
+| `04_ Esqueletización y Análisis Sholl 2D` | `/esqueleto/` | Esqueleto sobre la proyección, curvas de Sholl por célula, tablas, calibración desde el 04, Napari 2D con anillos |
+| `05_ Análisis por Preparado` | `/preparado/` | Las seis capas sobre el mismo campo y plano, conteos, tablas, Napari 3D y 2D |
+| `06_ Comparación entre Grupos` | `/comparacion/` | **Descriptiva**, sin tests (ver abajo) |
+| "Recalcular por ámbito" (02 y 03) | `/corrida/` | Lotes por preparado, grupo o todos, con los parámetros oficiales |
+| — | `/pipeline/` | Generada de `pipeline.yaml` (lo escribe `pipeline-architect`) |
+| `ui/sidebar.py` | — | La barra lateral editaba la calibración con 0,38 µm por defecto en los tres ejes; no se portó (la escala se edita en Calibración) |
+
+### Comparación entre grupos
+
+No se portaron los tests de la página 06 (Shapiro, Levene, t, Mann-Whitney, comparación punto a punto con FDR, LME, PCA con T²):
+`biostatistics` audita la pseudoreplicación en `docs/estadistica/`. La página nueva muestra, por métrica:
+
+- cada célula, en gris;
+- la **mediana por preparado** (un archivo de `data/raw`);
+- la **media por carpeta** (`data/raw/<grupo>/<carpeta>`, el `individual` de Streamlit) **de las medianas de sus preparados**, para que cada preparado pese lo mismo.
+  La página 06 hacía la media directa de todas las células de la carpeta;
+- el n de cada nivel y grupo, y la aclaración de que la unidad experimental (animal o camada) está en revisión;
+- curvas de Sholl medias por preparado y por carpeta;
+- descarga de las tablas por nivel (`/api/descargas/{celulas,preparados,carpetas,sholl_preparados,sholl_carpetas}.csv`).
+
+Los cálculos están en `src/astrocitos/resumen.py`, con tests en `tests/test_resumen.py`. La tabla por célula se arma como `load_all_metrics` de la página 06.
+
+## Posibles errores científicos encontrados (no se corrigieron)
+
+1. **Parámetros sin efecto en la página 04.** `NUCLEUS_CONTACT_RADIUS_UM` y `PRUNING_MIN_VOXELS` se mostraban y guardaban, pero el paso 04 vigente
+   (`pipeline_2d_unified.py`) no los lee: sólo los usaba `run_skeleton_2d_native_skan`, que ya no se llama. No hay poda de ramas cortas.
+   `MAX_DILATION_ITERATIONS` y `GFAP_INTENSITY_THRESHOLD` de `calibration.json` tampoco los lee nadie. La app nueva los lista como "sin efecto".
+2. **Uniones contadas como píxeles.** `n_junctions = sum(degrees > 2)` cuenta píxeles de grado mayor que 2, no uniones: un cruce suele ocupar varios
+   píxeles. Infla `n_junctions` y desvía `ramification_index` (ramas / uniones) y `termination_index`, y depende de la resolución.
+3. **Paso de Sholl menor que la diagonal del píxel.** Con `SHOLL_STEP_UM = 0,5` y píxel de 0,3788 µm (diagonal 0,536 µm), Skan avisa que su Sholl puede
+   no ser exacto ("may not be accurate if the spacing between shells is smaller than the (diagonal) voxel spacing").
+4. **La exclusión entre territorios no actúa.** `TERRITORY_EXCLUSION_UM = 0,1` se convierte en `int(0,1 / 0,3788) = 0` píxeles: no hay banda.
+   Con un valor mayor, `binary_erosion` también erosionaría los territorios desde el borde de la imagen, no sólo entre vecinos.
+5. **Dos proyecciones 2D de etiquetas distintas.** `03_gfap_filtered_mask_2d.tif` toma la etiqueta más frecuente en Z; `04_final_astrocytes_mask_2d.tif`
+   pinta cada etiqueta entera y la de número mayor pisa a la menor donde se superponen. Un núcleo tapado queda recortado, y su centroide (centro del Sholl) se corre.
+6. **Esqueletos no conectados al núcleo.** `filter_skeleton_by_nucleus_connectivity` devuelve el esqueleto entero si tiene una sola componente, aunque no
+   toque el núcleo, y si ninguna lo toca se queda con la más cercana. Se pueden medir procesos que no salen del soma.
+7. **Fondo de GFAP con señal.** El umbral del filtrado es media + N·desvío de GFAP fuera de la máscara de Otsu de DAPI, que incluye los procesos GFAP+.
+   La referencia "fondo" sube con la densidad de GFAP del campo, que puede depender de la condición.
+8. **Escala tecleada.** Los TIFF no traen tamaño de vóxel (ImageJ sin `spacing` ni unidad, sin OME). La escala oficial (z 1,0071 µm; y, x 0,3788 µm) es un
+   valor escrito a mano para los 44 preparados, a confirmar contra los .lif (`imaging-qc`).
+9. **Valores por defecto del código distintos de los oficiales.** Si falta una clave en el archivo de parámetros, el código usa otro valor sin avisar:
+   `SHOLL_MIN_RADIUS_UM` 5 (oficial 0), `SHOLL_MAX_RADIUS_UM` y `MAX_RADIUS_FROM_NUCLEUS_UM` 100 (oficial 25), `GFAP_STD_DEV_THRESHOLD` 3 (0,6),
+   `SHELL_RADIUS_UM` 2 (3), `MIN_VOLUME_UM3` 75 (40), `BORDER_FILTER_UM` 0 (40), `NUCLEUS_DIAMETER` 30 (40), `TERRITORY_EXCLUSION_UM` 1 (0,1), y `y`/`x` 0,3 o 1,0 según la función.
+10. **Cellpose sin anisotropía.** El vóxel es 2,7 veces más largo en Z que en XY y no se pasa `anisotropy` a Cellpose 3D.
+11. **"Esfericidad" es circularidad 2D** de la proyección del núcleo (`nucleus_sphericity`), con tope en 1.
+12. **Radio crítico muestreado:** `critical_radius_um` es el primer radio del máximo de la curva cruda, sin ajuste; con paso 0,5 µm toma valores discretos.
+13. (Interfaz) La página 05 abría el visor 3D pasando la máscara **2D** final como `--final`. El visor nuevo abre la máscara 3D.
+
+## Lo que falta para retirar Streamlit
+
+- Que alguien que usa la app recorra las páginas nuevas y apruebe el reemplazo.
+- Decidir con `biostatistics` qué inferencia, si alguna, vuelve a la página de comparación (y con qué unidad experimental). PCA y prueba punto a
+  punto de Sholl no están en la app nueva.
+- Unificar el archivo de parámetros: hoy hay dos (`streamlit/calibration.json` y `config/parametros.json`). Al borrar `streamlit/` queda el segundo.
+- Correr un paso 02 (Cellpose) desde la app con GPU y revisar las máscaras (en esta migración sólo se comprobó que Cellpose 4.0.6 y torch se instalan y ven la GPU).
+- Probar el botón "Abrir en Napari" con una persona mirando la pantalla (no se abrió una ventana en esta migración).
+- Probar desde un clon limpio (`git clone` + `./run_app.sh`).
+- Borrar `streamlit/`, `requirements.txt` (reemplazado por `pyproject.toml`) y las secciones de Streamlit del README.
+
+## Otras notas
+
+- `npm audit` marca avisos de Next 16.4.4 (16.4.6 los corrige). Todos son de funciones de servidor de Next (caché, imágenes, Edge); la app se exporta
+  estática y la sirve FastAPI en 127.0.0.1, así que no aplican. Subir la versión es una decisión aparte.
+- Tipos de TypeScript: `.venv/bin/python -m scripts.exportar_openapi && cd web && npm run tipos` regenera `web/src/lib/api-tipos.ts` desde el OpenAPI.
