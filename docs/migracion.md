@@ -108,6 +108,6 @@ Los cálculos están en `src/astrocitos/resumen.py`, con tests en `tests/test_re
 
 ## Otras notas
 
-- `npm audit` marca avisos de Next 16.4.4 (16.4.6 los corrige). Todos son de funciones de servidor de Next (caché, imágenes, Edge); la app se exporta
-  estática y la sirve FastAPI en 127.0.0.1, así que no aplican. Subir la versión es una decisión aparte.
+- Next quedó en 16.4.6 y no en la 16.4.4 de la skill `nextjs-fastapi`: con la 16.4.4, `next build` a veces termina con `SecurityFatalError`
+  por avisos de seguridad de Next (de funciones de servidor que esta app, exportada estática, no usa). Con 16.4.6 compila y `npm audit` no marca nada.
 - Tipos de TypeScript: `.venv/bin/python -m scripts.exportar_openapi && cd web && npm run tipos` regenera `web/src/lib/api-tipos.ts` desde el OpenAPI.
