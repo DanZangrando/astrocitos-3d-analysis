@@ -5,12 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PUERTO="${ASTROCITOS_PUERTO:-8766}"
 
-if [ ! -x .venv/bin/python ]; then
-  echo "Creando .venv con uv (Python 3.12)…"
-  uv venv --python 3.12 .venv
-  # Cellpose/torch y Napari son extras: sin ellos la app arranca y esos pasos figuran como no disponibles.
-  uv pip install --python .venv/bin/python -e ".[dev,cellpose,visor]" || uv pip install --python .venv/bin/python -e ".[dev]"
-fi
+# Entorno con las versiones exactas de uv.lock (Python 3.12). Si no está, se crea; si cambió el lock, se pone al día.
+# Cellpose/torch y Napari son extras: si no se pueden instalar, la app arranca igual y esos pasos figuran como no disponibles.
+uv sync --locked --python 3.12 --extra dev --extra cellpose --extra visor || uv sync --locked --python 3.12 --extra dev
 
 if [ ! -d web/out ] || [ -n "$(find web/src web/next.config.mjs web/package.json -newer web/out -print -quit)" ]; then
   (cd web && npm install --silent && rm -rf .next && npm run build)
