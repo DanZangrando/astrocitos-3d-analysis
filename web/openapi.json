@@ -1,0 +1,1937 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Astrocitos GFAP+ · hipoxia y control",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/salud": {
+   "get": {
+    "summary": "Salud",
+    "operationId": "salud_api_salud_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Salud"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/pasos": {
+   "get": {
+    "summary": "Pasos",
+    "operationId": "pasos_api_pasos_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Pasos"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/parametros/oficiales": {
+   "put": {
+    "summary": "Guardar Oficiales",
+    "operationId": "guardar_oficiales_api_parametros_oficiales_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PedidoParametros"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados": {
+   "get": {
+    "summary": "Preparados",
+    "operationId": "preparados_api_preparados_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PreparadoResumen"
+         },
+         "type": "array",
+         "title": "Response Preparados Api Preparados Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados/{stem}": {
+   "get": {
+    "summary": "Preparado",
+    "operationId": "preparado_api_preparados__stem__get",
+    "parameters": [
+     {
+      "name": "stem",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stem"
+      }
+     },
+     {
+      "name": "fuente",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "oficial",
+       "title": "Fuente"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreparadoDetalle"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados/{stem}/vista": {
+   "get": {
+    "summary": "Vista",
+    "description": "PNG reducido: fondo y una capa encima. Sin ``z``, proyección máxima.",
+    "operationId": "vista_api_preparados__stem__vista_get",
+    "parameters": [
+     {
+      "name": "stem",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stem"
+      }
+     },
+     {
+      "name": "fondo",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "compuesto",
+       "title": "Fondo"
+      }
+     },
+     {
+      "name": "capa",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Capa"
+      }
+     },
+     {
+      "name": "z",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Z"
+      }
+     },
+     {
+      "name": "fuente",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "oficial",
+       "title": "Fuente"
+      }
+     },
+     {
+      "name": "ancho",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2048,
+       "minimum": 128,
+       "default": 768,
+       "title": "Ancho"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados/{stem}/nucleos": {
+   "get": {
+    "summary": "Nucleos",
+    "operationId": "nucleos_api_preparados__stem__nucleos_get",
+    "parameters": [
+     {
+      "name": "stem",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stem"
+      }
+     },
+     {
+      "name": "fuente",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "oficial",
+       "title": "Fuente"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados/{stem}/esqueleto": {
+   "get": {
+    "summary": "Esqueleto",
+    "operationId": "esqueleto_api_preparados__stem__esqueleto_get",
+    "parameters": [
+     {
+      "name": "stem",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stem"
+      }
+     },
+     {
+      "name": "fuente",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "oficial",
+       "title": "Fuente"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/preparados/{stem}/napari": {
+   "post": {
+    "summary": "Napari",
+    "operationId": "napari_api_preparados__stem__napari_post",
+    "parameters": [
+     {
+      "name": "stem",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stem"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PedidoNapari"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tareas": {
+   "get": {
+    "summary": "Tareas",
+    "operationId": "tareas_api_tareas_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Tarea"
+         },
+         "type": "array",
+         "title": "Response Tareas Api Tareas Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Crear Tarea",
+    "description": "Lanza la tarea en otro proceso y vuelve enseguida con su id.",
+    "operationId": "crear_tarea_api_tareas_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PedidoTarea"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tarea"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tareas/{tarea}": {
+   "get": {
+    "summary": "Tarea",
+    "operationId": "tarea_api_tareas__tarea__get",
+    "parameters": [
+     {
+      "name": "tarea",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tarea"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tarea"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/comparacion/metricas": {
+   "get": {
+    "summary": "Metricas",
+    "operationId": "metricas_api_comparacion_metricas_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/comparacion": {
+   "get": {
+    "summary": "Comparacion",
+    "operationId": "comparacion_api_comparacion_get",
+    "parameters": [
+     {
+      "name": "metrica",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "critical_radius_um",
+       "title": "Metrica"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Comparacion"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/comparacion/sholl": {
+   "get": {
+    "summary": "Comparacion Sholl",
+    "operationId": "comparacion_sholl_api_comparacion_sholl_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/comparacion/conteo": {
+   "get": {
+    "summary": "Comparacion Conteo",
+    "operationId": "comparacion_conteo_api_comparacion_conteo_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/descargas/{nombre}.csv": {
+   "get": {
+    "summary": "Descarga",
+    "operationId": "descarga_api_descargas__nombre__csv_get",
+    "parameters": [
+     {
+      "name": "nombre",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Nombre"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/pipeline": {
+   "get": {
+    "summary": "Pipeline",
+    "operationId": "pipeline_api_pipeline_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Pipeline"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/": {
+   "get": {
+    "summary": "Sin Interfaz",
+    "operationId": "sin_interfaz__get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AppPaso": {
+    "properties": {
+     "pagina": {
+      "type": "string",
+      "title": "Pagina"
+     },
+     "nota": {
+      "type": "string",
+      "title": "Nota"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pagina",
+     "nota"
+    ],
+    "title": "AppPaso"
+   },
+   "Canal": {
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "title": "Nombre"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color"
+     },
+     "napari": {
+      "type": "string",
+      "title": "Napari"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nombre",
+     "color",
+     "napari"
+    ],
+    "title": "Canal"
+   },
+   "Capa": {
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "title": "Nombre"
+     },
+     "archivo": {
+      "type": "string",
+      "title": "Archivo"
+     },
+     "dims": {
+      "type": "integer",
+      "title": "Dims"
+     },
+     "tipo": {
+      "type": "string",
+      "title": "Tipo"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color"
+     },
+     "paso": {
+      "type": "string",
+      "title": "Paso"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nombre",
+     "archivo",
+     "dims",
+     "tipo",
+     "color",
+     "paso"
+    ],
+    "title": "Capa"
+   },
+   "Comparacion": {
+    "properties": {
+     "metrica": {
+      "$ref": "#/components/schemas/Metrica"
+     },
+     "n": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NGrupo"
+      },
+      "type": "object",
+      "title": "N"
+     },
+     "celulas": {
+      "items": {
+       "$ref": "#/components/schemas/PuntoCelula"
+      },
+      "type": "array",
+      "title": "Celulas"
+     },
+     "preparados": {
+      "items": {
+       "$ref": "#/components/schemas/PuntoPreparado"
+      },
+      "type": "array",
+      "title": "Preparados"
+     },
+     "carpetas": {
+      "items": {
+       "$ref": "#/components/schemas/PuntoCarpeta"
+      },
+      "type": "array",
+      "title": "Carpetas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metrica",
+     "n",
+     "celulas",
+     "preparados",
+     "carpetas"
+    ],
+    "title": "Comparacion"
+   },
+   "Conteos": {
+    "properties": {
+     "nucleos": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nucleos"
+     },
+     "candidatos_gfap": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Candidatos Gfap"
+     },
+     "finales": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finales"
+     },
+     "esqueletos": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esqueletos"
+     },
+     "sholl": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sholl"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nucleos",
+     "candidatos_gfap",
+     "finales",
+     "esqueletos",
+     "sholl"
+    ],
+    "title": "Conteos"
+   },
+   "ErrorTarea": {
+    "properties": {
+     "preparado": {
+      "type": "string",
+      "title": "Preparado"
+     },
+     "error": {
+      "type": "string",
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "preparado",
+     "error"
+    ],
+    "title": "ErrorTarea"
+   },
+   "EstadoPreparado": {
+    "properties": {
+     "otsu": {
+      "type": "boolean",
+      "title": "Otsu"
+     },
+     "nucleos": {
+      "type": "boolean",
+      "title": "Nucleos"
+     },
+     "filtrado": {
+      "type": "boolean",
+      "title": "Filtrado"
+     },
+     "final": {
+      "type": "boolean",
+      "title": "Final"
+     },
+     "esqueleto_sholl": {
+      "type": "boolean",
+      "title": "Esqueleto Sholl"
+     }
+    },
+    "type": "object",
+    "required": [
+     "otsu",
+     "nucleos",
+     "filtrado",
+     "final",
+     "esqueleto_sholl"
+    ],
+    "title": "EstadoPreparado"
+   },
+   "Grupo": {
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "title": "Nombre"
+     },
+     "color": {
+      "type": "string",
+      "title": "Color"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nombre",
+     "color"
+    ],
+    "title": "Grupo"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Metrica": {
+    "properties": {
+     "clave": {
+      "type": "string",
+      "title": "Clave"
+     },
+     "etiqueta": {
+      "type": "string",
+      "title": "Etiqueta"
+     },
+     "unidad": {
+      "type": "string",
+      "title": "Unidad"
+     },
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clave",
+     "etiqueta",
+     "unidad",
+     "grupo"
+    ],
+    "title": "Metrica"
+   },
+   "NGrupo": {
+    "properties": {
+     "celulas": {
+      "type": "integer",
+      "title": "Celulas"
+     },
+     "preparados": {
+      "type": "integer",
+      "title": "Preparados"
+     },
+     "carpetas": {
+      "type": "integer",
+      "title": "Carpetas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "celulas",
+     "preparados",
+     "carpetas"
+    ],
+    "title": "NGrupo"
+   },
+   "Parametro": {
+    "properties": {
+     "clave": {
+      "type": "string",
+      "title": "Clave"
+     },
+     "etiqueta": {
+      "type": "string",
+      "title": "Etiqueta"
+     },
+     "tipo": {
+      "type": "string",
+      "title": "Tipo"
+     },
+     "defecto_codigo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Defecto Codigo"
+     },
+     "ayuda": {
+      "type": "string",
+      "title": "Ayuda"
+     },
+     "unidad": {
+      "type": "string",
+      "title": "Unidad"
+     },
+     "minimo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimo"
+     },
+     "maximo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maximo"
+     },
+     "paso": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paso"
+     },
+     "opciones": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Opciones"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clave",
+     "etiqueta",
+     "tipo",
+     "defecto_codigo",
+     "ayuda",
+     "unidad",
+     "minimo",
+     "maximo",
+     "paso",
+     "opciones"
+    ],
+    "title": "Parametro"
+   },
+   "Paso": {
+    "properties": {
+     "clave": {
+      "type": "string",
+      "title": "Clave"
+     },
+     "numero": {
+      "type": "string",
+      "title": "Numero"
+     },
+     "titulo": {
+      "type": "string",
+      "title": "Titulo"
+     },
+     "que_hace": {
+      "type": "string",
+      "title": "Que Hace"
+     },
+     "recibe": {
+      "type": "string",
+      "title": "Recibe"
+     },
+     "entrega": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Entrega"
+     },
+     "parametros": {
+      "items": {
+       "$ref": "#/components/schemas/Parametro"
+      },
+      "type": "array",
+      "title": "Parametros"
+     },
+     "necesita_cellpose": {
+      "type": "boolean",
+      "title": "Necesita Cellpose"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clave",
+     "numero",
+     "titulo",
+     "que_hace",
+     "recibe",
+     "entrega",
+     "parametros",
+     "necesita_cellpose"
+    ],
+    "title": "Paso"
+   },
+   "PasoPipeline": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Skills"
+     },
+     "params": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Params"
+     },
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Needs"
+     },
+     "control": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Control"
+     },
+     "recibe": {
+      "items": {
+       "$ref": "#/components/schemas/RefNodo"
+      },
+      "type": "array",
+      "title": "Recibe"
+     },
+     "entrega": {
+      "items": {
+       "$ref": "#/components/schemas/RefNodo"
+      },
+      "type": "array",
+      "title": "Entrega"
+     },
+     "app": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AppPaso"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "detail",
+     "agent",
+     "skills",
+     "params",
+     "needs",
+     "control",
+     "recibe",
+     "entrega",
+     "app"
+    ],
+    "title": "PasoPipeline"
+   },
+   "Pasos": {
+    "properties": {
+     "pasos": {
+      "items": {
+       "$ref": "#/components/schemas/Paso"
+      },
+      "type": "array",
+      "title": "Pasos"
+     },
+     "oficiales": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Oficiales"
+     },
+     "sin_efecto": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Sin Efecto"
+     },
+     "archivo": {
+      "type": "string",
+      "title": "Archivo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pasos",
+     "oficiales",
+     "sin_efecto",
+     "archivo"
+    ],
+    "title": "Pasos"
+   },
+   "PedidoNapari": {
+    "properties": {
+     "modo": {
+      "type": "string",
+      "enum": [
+       "3d",
+       "2d"
+      ],
+      "title": "Modo",
+      "default": "3d"
+     },
+     "fuente": {
+      "type": "string",
+      "title": "Fuente",
+      "default": "oficial"
+     }
+    },
+    "type": "object",
+    "title": "PedidoNapari"
+   },
+   "PedidoParametros": {
+    "properties": {
+     "parametros": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Parametros"
+     }
+    },
+    "type": "object",
+    "required": [
+     "parametros"
+    ],
+    "title": "PedidoParametros"
+   },
+   "PedidoTarea": {
+    "properties": {
+     "destino": {
+      "type": "string",
+      "enum": [
+       "calibracion",
+       "oficial"
+      ],
+      "title": "Destino",
+      "default": "calibracion"
+     },
+     "desde": {
+      "type": "string",
+      "enum": [
+       "01",
+       "02",
+       "03",
+       "04"
+      ],
+      "title": "Desde"
+     },
+     "preparados": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Preparados"
+     },
+     "parametros": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Parametros",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "desde",
+     "preparados"
+    ],
+    "title": "PedidoTarea"
+   },
+   "Pipeline": {
+    "properties": {
+     "disponible": {
+      "type": "boolean",
+      "title": "Disponible"
+     },
+     "aviso": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aviso"
+     },
+     "titulo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Titulo"
+     },
+     "pregunta": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pregunta"
+     },
+     "muestra": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Muestra"
+     },
+     "replicas": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replicas"
+     },
+     "grupos": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Grupos",
+      "default": []
+     },
+     "canales": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Canales",
+      "default": []
+     },
+     "notas_canales": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notas Canales"
+     },
+     "metadatos": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metadatos"
+     },
+     "pasos": {
+      "items": {
+       "$ref": "#/components/schemas/PasoPipeline"
+      },
+      "type": "array",
+      "title": "Pasos",
+      "default": []
+     },
+     "medidas": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Medidas",
+      "default": []
+     },
+     "supervision": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Supervision",
+      "default": []
+     },
+     "controles_faltantes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Controles Faltantes",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "disponible"
+    ],
+    "title": "Pipeline"
+   },
+   "PreparadoDetalle": {
+    "properties": {
+     "stem": {
+      "type": "string",
+      "title": "Stem"
+     },
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "carpeta": {
+      "type": "string",
+      "title": "Carpeta"
+     },
+     "archivo": {
+      "type": "string",
+      "title": "Archivo"
+     },
+     "estado": {
+      "$ref": "#/components/schemas/EstadoPreparado"
+     },
+     "metadatos": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metadatos"
+     },
+     "conteos": {
+      "$ref": "#/components/schemas/Conteos"
+     },
+     "salida": {
+      "type": "string",
+      "title": "Salida"
+     },
+     "procedencia": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Procedencia"
+     },
+     "capas": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Capas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stem",
+     "grupo",
+     "carpeta",
+     "archivo",
+     "estado",
+     "metadatos",
+     "conteos",
+     "salida",
+     "procedencia",
+     "capas"
+    ],
+    "title": "PreparadoDetalle"
+   },
+   "PreparadoResumen": {
+    "properties": {
+     "stem": {
+      "type": "string",
+      "title": "Stem"
+     },
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "carpeta": {
+      "type": "string",
+      "title": "Carpeta"
+     },
+     "archivo": {
+      "type": "string",
+      "title": "Archivo"
+     },
+     "estado": {
+      "$ref": "#/components/schemas/EstadoPreparado"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stem",
+     "grupo",
+     "carpeta",
+     "archivo",
+     "estado"
+    ],
+    "title": "PreparadoResumen"
+   },
+   "PuntoCarpeta": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "carpeta": {
+      "type": "string",
+      "title": "Carpeta"
+     },
+     "n_preparados": {
+      "type": "integer",
+      "title": "N Preparados"
+     },
+     "n_celulas": {
+      "type": "integer",
+      "title": "N Celulas"
+     },
+     "valor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "carpeta",
+     "n_preparados",
+     "n_celulas",
+     "valor"
+    ],
+    "title": "PuntoCarpeta"
+   },
+   "PuntoCelula": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "carpeta": {
+      "type": "string",
+      "title": "Carpeta"
+     },
+     "preparado": {
+      "type": "string",
+      "title": "Preparado"
+     },
+     "label": {
+      "type": "integer",
+      "title": "Label"
+     },
+     "valor": {
+      "type": "number",
+      "title": "Valor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "carpeta",
+     "preparado",
+     "label",
+     "valor"
+    ],
+    "title": "PuntoCelula"
+   },
+   "PuntoPreparado": {
+    "properties": {
+     "grupo": {
+      "type": "string",
+      "title": "Grupo"
+     },
+     "carpeta": {
+      "type": "string",
+      "title": "Carpeta"
+     },
+     "preparado": {
+      "type": "string",
+      "title": "Preparado"
+     },
+     "n_celulas": {
+      "type": "integer",
+      "title": "N Celulas"
+     },
+     "valor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grupo",
+     "carpeta",
+     "preparado",
+     "n_celulas",
+     "valor"
+    ],
+    "title": "PuntoPreparado"
+   },
+   "RefNodo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "type"
+    ],
+    "title": "RefNodo"
+   },
+   "Salud": {
+    "properties": {
+     "cellpose": {
+      "type": "boolean",
+      "title": "Cellpose"
+     },
+     "napari": {
+      "type": "boolean",
+      "title": "Napari"
+     },
+     "pipeline_yaml": {
+      "type": "boolean",
+      "title": "Pipeline Yaml"
+     },
+     "versiones": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Versiones"
+     },
+     "grupos": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Grupo"
+      },
+      "type": "object",
+      "title": "Grupos"
+     },
+     "canales": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Canal"
+      },
+      "type": "object",
+      "title": "Canales"
+     },
+     "capas": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Capa"
+      },
+      "type": "object",
+      "title": "Capas"
+     },
+     "fondos": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Fondos"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cellpose",
+     "napari",
+     "pipeline_yaml",
+     "versiones",
+     "grupos",
+     "canales",
+     "capas",
+     "fondos"
+    ],
+    "title": "Salud"
+   },
+   "Tarea": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "estado": {
+      "type": "string",
+      "title": "Estado"
+     },
+     "pedido": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Pedido"
+     },
+     "hecho": {
+      "type": "integer",
+      "title": "Hecho"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "etapa": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Etapa"
+     },
+     "actual": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual"
+     },
+     "errores": {
+      "items": {
+       "$ref": "#/components/schemas/ErrorTarea"
+      },
+      "type": "array",
+      "title": "Errores",
+      "default": []
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "creada": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Creada"
+     },
+     "inicio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Inicio"
+     },
+     "fin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fin"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "estado",
+     "pedido",
+     "hecho",
+     "total"
+    ],
+    "title": "Tarea"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

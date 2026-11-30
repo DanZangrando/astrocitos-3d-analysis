@@ -17,7 +17,7 @@ CANALES = {
 # Capas por paso. ``archivo`` es el nombre en data/processed/<stem>/; ``dims`` 3 o 2; ``tipo`` binaria o etiquetas.
 CAPAS = {
     "otsu": {"nombre": "01 · Otsu (DAPI)", "archivo": "01_otsu_mask.tif", "dims": 3, "tipo": "binaria", "color": "#06b6d4", "paso": "01"},
-    "cellpose": {"nombre": "02 · Núcleos de Cellpose", "archivo": "02_cellpose_mask.tif", "dims": 3, "tipo": "etiquetas", "color": "#f8fafc", "paso": "02"},
+    "cellpose": {"nombre": "02 · Núcleos de Cellpose", "archivo": "02_cellpose_mask.tif", "dims": 3, "tipo": "etiquetas", "color": "#fb923c", "paso": "02"},
     "gfap_filtrado": {"nombre": "03 · Núcleos con GFAP perinuclear", "archivo": "03_gfap_filtered_mask.tif", "dims": 3, "tipo": "etiquetas", "color": "#facc15", "paso": "03"},
     "final": {"nombre": "03 · Astrocitos finales (tras volumen)", "archivo": "04_final_astrocytes_mask.tif", "dims": 3, "tipo": "etiquetas", "color": "#f472b6", "paso": "03"},
     "final_2d": {"nombre": "04 · Astrocitos finales proyectados", "archivo": "04_final_astrocytes_mask_2d.tif", "dims": 2, "tipo": "etiquetas", "color": "#f472b6", "paso": "04"},

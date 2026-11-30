@@ -166,6 +166,17 @@ class Comparacion(BaseModel):
     carpetas: list[PuntoCarpeta]
 
 
+class RefNodo(BaseModel):
+    id: str
+    label: str
+    type: str
+
+
+class AppPaso(BaseModel):
+    pagina: str
+    nota: str
+
+
 class PasoPipeline(BaseModel):
     id: str
     label: str
@@ -175,9 +186,9 @@ class PasoPipeline(BaseModel):
     params: list[str]
     needs: list[str]
     control: dict[str, Any] | None
-    recibe: list[dict[str, str]]
-    entrega: list[dict[str, str]]
-    app: dict[str, str] | None
+    recibe: list[RefNodo]
+    entrega: list[RefNodo]
+    app: AppPaso | None
 
 
 class Pipeline(BaseModel):
