@@ -1,3 +1,5 @@
+> **Obsoleto (2026-11-30).** Las pruebas estadísticas de este informe tratan cada preparado como un animal (N = 23 contra 21) y por eso sus p-valores no son válidos. Los resultados corregidos, con el animal como unidad (4 CTL contra 3 hipoxia), están en [paper/results/results.md](paper/results/results.md), y la auditoría en [docs/estadistica/auditoria.md](docs/estadistica/auditoria.md). La descripción del pipeline sigue siendo válida.
+
 # Informe Técnico: Pipeline Computacional para el Análisis Morfológico de Astrocitos
 
 ## 1. Introducción

@@ -14,7 +14,7 @@ Por esta razón, se implementó un sistema de **Calibración Global Manual permi
 
 ### Librerías Principales
 
--   **`streamlit`**: Framework para la interfaz de usuario interactiva.
+-   **Next.js + FastAPI**: interfaz web de la app (páginas de calibración y visualización).
 -   **`tifffile`**: Lectura y manejo de archivos.
 -   **`json`**: Persistencia de la configuración.
 -   **`napari`**: Visualización multidimensional.
@@ -130,7 +130,7 @@ El sistema carga los archivos de resultados generados en las etapas previas para
 ### Librerías Principales
 
 -   **`pandas`**: Agregación y manipulación de tablas de datos CSV.
--   **`altair`**: Generación de gráficos interactivos (scatter plots, histogramas) integrados en la interfaz web.
+-   **Next.js**: gráficos de la interfaz web.
 -   **`napari`**: Renderizado avanzado para inspección visual cualitativa.
 
 ### Métricas Principales (Biomarcadores)
@@ -144,40 +144,31 @@ Se seleccionaron cuatro métricas clave para caracterizar la reactividad astroci
 
 Estas métricas constituyen el núcleo del análisis fenotípico presentado en este estudio.
 
-## 6. Comparación entre Grupos y Análisis Multivariado
+## 6. Comparación entre Grupos
 
-El objetivo final del pipeline es identificar las alteraciones fenotípicas inducidas por la condición experimental (Hipoxia) frente al control (CTL), asegurando el rigor estadístico.
+La hipoxia se asigna al animal, así que el animal es la unidad experimental: 4 animales control y 3 con hipoxia (cada carpeta `data/raw/<grupo>/<carpeta>` es un animal). Los preparados (44) y las células (1328) son submuestras de cada animal y no se usan como réplicas.
 
 ### Descripción del Proceso
 
-El módulo de comparación realiza una carga masiva de todos los datos procesados disponibles y ejecuta un flujo de análisis estadístico automatizado:
+1.  **Un valor por animal**: cada métrica se resume como la media de todas las células del animal. Como sensibilidad se usa la mediana por preparado y luego la media por animal.
+2.  **Métricas escalares**: diferencia entre grupos con IC 95 % (t de Welch sobre los animales), g de Hedges y potencia. La confirmación sin supuestos es una permutación exacta de las etiquetas de grupo entre los 7 animales (35 asignaciones; p mínimo posible 1/35 ≈ 0,029). Sobre las 8 métricas analizadas se informa además el p corregido por Holm.
+3.  **Curvas de Sholl**: modelo lineal mixto sobre la curva media de cada animal, con curva aleatoria por animal (splines), y p por permutación de animales. No se usan pruebas radio por radio ni modelos con cada célula en cada radio como observación.
+4.  **Análisis multivariado**: PCA descriptivo; la separación entre grupos se evalúa con T² de Hotelling y p por permutación de animales.
+5.  **Lectura**: con este N el análisis es descriptivo. p < 0,10 se informa como tendencia no significativa y p < 0,15 se menciona.
 
-1.  **Agregación Robusta**: Para evitar la *pseudoreplicación* (un error común al tratar múltiples células de un mismo animal como independientes), el sistema calcula la **mediana por preparado** de todas las métricas. Esta mediana se utiliza como la unidad experimental para las pruebas de hipótesis.
-    -   *Datos por Célula*: Se conservan para visualizar la variabilidad intrínseca y las distribuciones poblacionales.
-    -   *Datos por Preparado*: Se utilizan para el cálculo de p-valores y distancias entre grupos.
-
-2.  **Pruebas de Hipótesis Automatizadas**:
-    -   Para cada métrica, se evalúa primero la normalidad de la distribución en ambos grupos mediante el test de **Shapiro-Wilk**.
-    -   Si ambos grupos son normales: Se aplica el **Test t de Welch** (no asume varianzas iguales).
-    -   Si alguno no es normal: Se aplica el test no paramétrico **U de Mann-Whitney**.
-    -   El sistema reporta automáticamente el estadístico, el p-valor y el tamaño muestral (N).
-    -   **Para análisis de curvas (Sholl)**: Se aplica un **ANOVA Mixto (Mixed ANOVA)** considerando el *Grupo* como factor entre-sujetos y el *Radio* como factor intra-sujetos, evaluando la interacción Grupo × Radio.
+El detalle está en `docs/estadistica/metodos.md`, y la revisión de la versión anterior (que trataba preparados o células como réplicas) en `docs/estadistica/auditoria.md`.
 
 ### Librerías Principales
 
--   **`scipy.stats`**: Implementación de tests estadísticos (Shapiro, T-test, Mann-Whitney).
--   **`altair`**: Visualización de distribuciones.
-
-### Estrategia de Análisis
-
-Este enfoque jerárquico (Célula -> Preparado -> Grupo) garantiza que las conclusiones biológicas sean robustas y no estén sesgadas por el número variable de células detectadas en cada imagen.
+-   **`scipy.stats`**: t de Welch y distribuciones.
+-   **`statsmodels`**: modelos lineales mixtos.
 
 ## 7. Recursos de Software
 
 Para facilitar la reproducibilidad de este estudio, a continuación se detallan las versiones específicas de las librerías principales utilizadas en el pipeline de análisis.
 
 **Entorno de Desarrollo:**
-*   **Lenguaje:** Python 3.10+
+*   **Lenguaje:** Python 3.12
 *   **Sistema Operativo:** Linux (Ubuntu 22.04 LTS o superior recomendado)
 
 **Librerías de Procesamiento de Imagen:**
@@ -192,11 +183,11 @@ Para facilitar la reproducibilidad de este estudio, a continuación se detallan 
 
 **Análisis de Datos y Estadística:**
 *   **`pandas`** (v2.3.2): Estructuración de datos, agregación y manejo de DataFrames.
-*   **`scipy.stats`**: Pruebas de hipótesis (Shapiro-Wilk, Mann-Whitney U, t-Test de Welch).
+*   **`scipy.stats`**: t de Welch y pruebas de permutación.
+*   **`statsmodels`** (v0.14.5): modelos lineales mixtos.
 
 **Visualización e Interfaz:**
 *   **`napari`** (v0.6.4): Visualizador multidimensional n-dimensional para validación cualitativa.
-*   **`streamlit`** (v1.39.0): Framework para la interfaz gráfica de usuario (GUI) interactiva.
-*   **`altair`** (v5.5.0): Visualización estadística declarativa y gráficos interactivos.
+*   **FastAPI** (v0.162.0) y **Next.js** (v16.4.6): interfaz web local de la app.
 
 El código fuente completo y los scripts de reproducibilidad están disponibles en el repositorio del proyecto.
