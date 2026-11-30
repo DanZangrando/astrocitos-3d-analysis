@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "astrocitos", "runtimeExecutable": ".venv/bin/python", "runtimeArgs": ["-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", "8766"], "port": 8766}
+  ]
+}
