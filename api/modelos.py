@@ -206,3 +206,282 @@ class Pipeline(BaseModel):
     medidas: list[dict[str, Any]] = []
     supervision: list[dict[str, Any]] = []
     controles_faltantes: list[str] = []
+
+
+# ---------------------------------------------------------------- Inferencia por animal (astrocitos.inferencia)
+# Los campos siguen el dict de ``inferencia.analizar()``. Lo que puede faltar (un ajuste que falla, una métrica sin
+# datos) es opcional; NaN llega como null.
+
+Num = float | None
+
+
+class NInf(BaseModel):
+    animales: int
+    preparados: int
+    celulas: int
+
+
+class Procedencia(BaseModel):
+    fecha: str
+    commit: str | None
+    astrocitos: str
+    version_inferencia: str
+    huella_entradas: str
+    entradas: list[str]
+    versiones: dict[str, str | None]
+
+
+class AnimalDiseno(BaseModel):
+    grupo: str
+    animal: str
+    n_preparados: int
+    n_celulas: int
+    preparados_por_tanda: dict[str, int]
+
+
+class Tandas(BaseModel):
+    criterio: str
+    sin_tanda: list[str]
+    nota: str
+
+
+class Diseno(BaseModel):
+    unidad_experimental: str
+    definicion: str
+    agregacion: str
+    agregacion_sensibilidad: str
+    n: dict[str, NInf]
+    animales: list[AnimalDiseno]
+    tandas: Tandas
+
+
+class FamiliaRef(BaseModel):
+    p_holm_todas: Num
+    coincide: bool
+
+
+class FamiliaHolm(BaseModel):
+    metricas: list[str]
+    p_de: str
+    referencia_entregada: FamiliaRef
+
+
+class EstadGrupo(BaseModel):
+    media: Num
+    de: Num
+    ee: Num
+    min: Num
+    max: Num
+    n: int
+
+
+class Welch(BaseModel):
+    estimacion: Num
+    ic95: list[Num]
+    ee: Num
+    gl: Num
+    t: Num
+    p: Num
+    porcentaje: Num
+    porcentaje_ic95: list[Num]
+    p_holm: Num = None
+
+
+class Hedges(BaseModel):
+    estimacion: Num
+    ic95: list[Num]
+    d_cohen: Num = None
+    j: Num = None
+
+
+class Permutacion(BaseModel):
+    p: Num
+    n_asignaciones: int
+    p_minimo_posible: Num
+    estadistico: str | None = None
+
+
+class ValorAnimal(BaseModel):
+    grupo: str
+    animal: str
+    valor: Num
+    n_preparados: int
+    n_celulas: int
+
+
+class PotenciaMetrica(BaseModel):
+    observada: Num
+    n_por_grupo_para_80: int | None
+
+
+class Sensibilidad(BaseModel):
+    animales: list[ValorAnimal] = []
+    por_grupo: dict[str, EstadGrupo] | None = None
+    welch: Welch | None = None
+    hedges_g: Hedges | None = None
+    permutacion: Permutacion | None = None
+    error: str | None = None
+
+
+class CampoRef(BaseModel):
+    entregado: Num
+    recalculado: Num
+    coincide: bool
+
+
+class Concordancia(BaseModel):
+    campos: dict[str, CampoRef]
+    coincide: bool
+    coincide_salvo_redondeo: bool
+    difieren: list[str]
+    nota: str | None
+    p_informe_anterior: Num
+
+
+class DiferenciaMixto(BaseModel):
+    estimacion: Num
+    ee: Num
+    ic95: list[Num]
+    p: Num
+
+
+class Mixto(BaseModel):
+    formula: str | None = None
+    aleatorios: str | None = None
+    gl: int | None = None
+    ajustado: bool | None = None
+    convergio: bool | None = None
+    optimizador: str | None = None
+    advertencias: list[str] = []
+    con_tanda: bool | None = None
+    referencia_tanda: str | None = None
+    diferencia: DiferenciaMixto | None = None
+    icc_animal: Num = None
+    icc_preparado: Num = None
+    error: str | None = None
+
+
+class MetricaInferencia(BaseModel):
+    clave: str
+    etiqueta: str
+    unidad: str
+    grupo: str
+    rol: str
+    familia_holm: bool
+    agregacion: str
+    n: dict[str, NInf]
+    animales: list[ValorAnimal]
+    por_grupo: dict[str, EstadGrupo] | None = None
+    welch: Welch | None = None
+    hedges_g: Hedges | None = None
+    potencia: PotenciaMetrica | None = None
+    permutacion: Permutacion | None = None
+    error: str | None = None
+    sensibilidad_mediana_preparado: Sensibilidad | None = None
+    referencia_entregada: Concordancia | None = None
+    sensibilidad_mixto_tanda: Mixto | None = None
+
+
+class PotenciaDiseno(BaseModel):
+    n: dict[str, int]
+    alfa: float
+    potencia_objetivo: float
+    d_minimo_detectable: Num
+    potencia_para_d: dict[str, Num]
+    p_minimo_permutacion: Num
+    nota: str
+
+
+class CurvaAnimal(BaseModel):
+    grupo: str
+    animal: str
+    radius_um: float
+    intersections: Num
+    n_celulas: int
+
+
+class CurvaGrupo(BaseModel):
+    grupo: str
+    radius_um: float
+    media: Num
+    min: Num
+    max: Num
+    n_animales: int
+
+
+class Wald(BaseModel):
+    chi2: Num
+    gl: int
+    p_asintotico: Num
+    p_perm: Num
+
+
+class ModeloCurva(BaseModel):
+    formula: str | None = None
+    aleatorios: str | None = None
+    df_spline: int
+    ajustado: bool | None = None
+    convergio: bool | None = None
+    optimizador: str | None = None
+    advertencias: list[str] = []
+    wald_grupo_total: Wald | None = None
+    wald_interaccion: Wald | None = None
+    error: str | None = None
+
+
+class RefP(BaseModel):
+    p_perm: Num
+    recalculado: Num = None
+    coincide: bool
+
+
+class Sholl(BaseModel):
+    nota: str
+    curvas_por_animal: list[CurvaAnimal]
+    por_grupo: list[CurvaGrupo]
+    modelos: list[ModeloCurva] = []
+    referencia_entregada: RefP | None = None
+
+
+class PuntoPCA(BaseModel):
+    grupo: str
+    animal: str
+    preparado: str | None = None
+    PC1: Num
+    PC2: Num = None
+
+
+class Hotelling(BaseModel):
+    t2: Num
+    p_perm: Num
+    n_asignaciones: int
+    referencia_entregada: RefP | None = None
+
+
+class PCA(BaseModel):
+    nota: str | None = None
+    variables: list[str] = []
+    varianza_explicada: list[Num] = []
+    cargas: dict[str, dict[str, Num]] = {}
+    animales: list[PuntoPCA] = []
+    preparados: list[PuntoPCA] = []
+    hotelling: Hotelling | None = None
+    error: str | None = None
+
+
+class ReferenciaEntregada(BaseModel):
+    fecha: str
+    fuente: str
+
+
+class Inferencia(BaseModel):
+    procedencia: Procedencia
+    diseno: Diseno
+    avisos: list[str]
+    metricas_principales_propuestas: list[str]
+    familia_holm: FamiliaHolm
+    metricas: list[MetricaInferencia]
+    potencia: PotenciaDiseno | None
+    sholl: Sholl
+    pca: PCA
+    referencia_entregada: ReferenciaEntregada

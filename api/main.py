@@ -19,7 +19,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from astrocitos import corrida, estados, imagenes, parametros, resumen, rutas, trabajo, visor, vistas
+from astrocitos import corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, visor, vistas
 from astrocitos.segmentacion import cellpose_disponible
 
 from . import modelos as m
@@ -294,6 +294,57 @@ def pipeline():
         return pl.armar(yaml.safe_load(ruta.read_text()))
     except Exception as err:  # un YAML a medio escribir no tira la página
         return {"disponible": False, "aviso": f"No se pudo leer pipeline.yaml: {type(err).__name__}: {err}"}
+
+
+@app.get("/api/inferencia", response_model=m.Inferencia)
+def ver_inferencia(recalcular: bool = False):
+    """La inferencia por animal de ``astrocitos.inferencia``, con su caché por huella de entradas.
+
+    ``def`` y no ``async def``: sin caché tarda unos segundos, y FastAPI la corre en un hilo aparte.
+    ``recalcular=true`` ignora la caché y la reescribe.
+    """
+    return inferencia.obtener(usar_cache=not recalcular)
+
+
+@app.get("/api/inferencia/tabla.csv")
+def tabla_inferencia():
+    """La tabla principal (familia de Holm) tal como está en el JSON, una fila por métrica. No calcula nada."""
+    r = inferencia.obtener()
+    filas = []
+    for x in r["metricas"]:
+        if not x.get("familia_holm") or not x.get("welch"):
+            continue
+        g, w, h, perm = x["por_grupo"], x["welch"], x["hedges_g"], x["permutacion"]
+        ref = x.get("referencia_entregada") or {}
+        filas.append({
+            "metrica": x["clave"], "etiqueta": x["etiqueta"], "unidad": x["unidad"],
+            "principal_propuesta_a_posteriori": x["clave"] in r["metricas_principales_propuestas"],
+            "ctl_media": g["CTL"]["media"], "ctl_ee": g["CTL"]["ee"], "ctl_n_animales": g["CTL"]["n"],
+            "hip_media": g["Hypoxia"]["media"], "hip_ee": g["Hypoxia"]["ee"], "hip_n_animales": g["Hypoxia"]["n"],
+            "diferencia": w["estimacion"], "diferencia_ic95_inf": w["ic95"][0], "diferencia_ic95_sup": w["ic95"][1],
+            "porcentaje": w["porcentaje"], "porcentaje_ic95_inf": w["porcentaje_ic95"][0], "porcentaje_ic95_sup": w["porcentaje_ic95"][1],
+            "hedges_g": h["estimacion"], "hedges_g_ic95_inf": h["ic95"][0], "hedges_g_ic95_sup": h["ic95"][1],
+            "p_welch": w["p"], "p_holm": w.get("p_holm"), "p_permutacion": perm["p"], "n_asignaciones": perm["n_asignaciones"],
+            "coincide_con_lo_entregado": ref.get("coincide"), "difiere_en": " ".join(ref.get("difieren") or []),
+        })
+    buf = io.StringIO()
+    pd.DataFrame(filas).to_csv(buf, index=False)
+    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="inferencia_por_animal.csv"'})
+
+
+DOCUMENTOS = {"metodos": ("docs", "estadistica", "metodos.md")}
+
+
+@app.get("/api/documentos/{nombre}")
+def documento(nombre: str):
+    """Texto de un documento del repositorio, para mostrarlo en la app sin copiarlo a mano."""
+    if nombre not in DOCUMENTOS:
+        raise HTTPException(404, "Documento desconocido")
+    ruta = rutas.raiz().joinpath(*DOCUMENTOS[nombre])
+    if not ruta.exists():
+        raise HTTPException(404, f"Falta {ruta.relative_to(rutas.raiz()).as_posix()}")
+    return Response(ruta.read_text(), media_type="text/markdown; charset=utf-8")
 
 
 # La interfaz compilada (web/out), servida por la misma API: quien usa la app no necesita Node.

@@ -123,3 +123,71 @@ graph:
     assert d["pasos"][0]["app"]["pagina"] == "/nucleos/" and d["pasos"][1]["app"] is None
     (proyecto / "pipeline.yaml").write_text("graph: [roto")
     assert cliente.get("/api/pipeline").json()["disponible"] is False
+
+
+def _inferencia_doble():
+    """Un resultado con la forma de ``inferencia.analizar()``, reducido a una métrica de la familia y una descriptiva."""
+    n = {"CTL": {"animales": 4, "preparados": 23, "celulas": 714}, "Hypoxia": {"animales": 3, "preparados": 21, "celulas": 614}}
+    grupo = lambda media, ee, k: {"media": media, "de": ee * k ** 0.5, "ee": ee, "min": media - 1, "max": media + 1, "n": k}
+    welch = {"estimacion": -35.8, "ic95": [-80.0, 9.0], "ee": 17.7, "gl": 4.6, "t": -2.0, "p": 0.103, "porcentaje": -36.6,
+             "porcentaje_ic95": [-80.0, 9.0], "p_holm": 0.725}
+    perm = {"p": 5 / 35, "n_asignaciones": 35, "p_minimo_posible": 1 / 35, "estadistico": "|media Hipoxia − media CTL|"}
+    base = {"etiqueta": "Longitud total del esqueleto", "unidad": "µm", "grupo": "Topología", "agregacion": "media_celulas", "n": n,
+            "animales": [{"grupo": "CTL", "animal": "CTL A", "valor": 97.8, "n_preparados": 2, "n_celulas": 10}],
+            "por_grupo": {"CTL": grupo(97.8, 15.0, 4), "Hypoxia": grupo(62.0, 9.5, 3)}, "welch": welch,
+            "hedges_g": {"estimacion": -1.3, "ic95": [-2.8, 0.3], "d_cohen": -1.5, "j": 0.84},
+            "potencia": {"observada": 0.3, "n_por_grupo_para_80": 11}, "permutacion": perm}
+    return {
+        "procedencia": {"fecha": "2026-11-30T19:00:00-0300", "commit": "abc", "astrocitos": "0.1.0", "version_inferencia": "2",
+                        "huella_entradas": "f" * 64, "entradas": ["skeletons/summary.csv"], "versiones": {"numpy": "2.2.6"}},
+        "diseno": {"unidad_experimental": "animal", "definicion": "Cada carpeta es un animal.", "agregacion": "media", "agregacion_sensibilidad": "mediana",
+                   "n": n, "animales": [{"grupo": "CTL", "animal": "CTL A", "n_preparados": 2, "n_celulas": 10, "preparados_por_tanda": {"26-07-23": 2}}],
+                   "tandas": {"criterio": "nombre", "sin_tanda": [], "nota": "Todos tienen tanda."}},
+        "avisos": ["Unidad experimental: el animal."],
+        "metricas_principales_propuestas": ["total_branch_length_um"],
+        "familia_holm": {"metricas": ["total_branch_length_um"], "p_de": "t de Welch", "referencia_entregada": {"p_holm_todas": 0.725, "coincide": True}},
+        "metricas": [
+            {**base, "clave": "total_branch_length_um", "rol": "principal_propuesta", "familia_holm": True,
+             "referencia_entregada": {"campos": {"p_perm": {"entregado": 0.143, "recalculado": 5 / 35, "coincide": True}}, "coincide": True,
+                                      "coincide_salvo_redondeo": True, "difieren": [], "nota": None, "p_informe_anterior": 0.018}},
+            {**base, "clave": "n_endpoints", "etiqueta": "Terminaciones", "rol": "exploratoria", "familia_holm": False,
+             "welch": {**welch, "p_holm": None}},
+        ],
+        "potencia": {"n": {"CTL": 4, "Hypoxia": 3}, "alfa": 0.05, "potencia_objetivo": 0.8, "d_minimo_detectable": 2.68,
+                     "potencia_para_d": {"1.0": 0.19}, "p_minimo_permutacion": 1 / 35, "nota": "t no central"},
+        "sholl": {"nota": "curvas", "curvas_por_animal": [], "por_grupo": [],
+                  "modelos": [{"df_spline": 4, "wald_grupo_total": {"chi2": 11.6, "gl": 5, "p_asintotico": 0.04, "p_perm": 5 / 35}}]},
+        "pca": {"error": "Faltan animales para el PCA."},
+        "referencia_entregada": {"fecha": "2026-11-30", "fuente": "resumen"},
+    }
+
+
+def test_inferencia_con_doble(cliente, monkeypatch):
+    from astrocitos import inferencia
+
+    llamadas = []
+
+    def doble(usar_cache=True, escribir=True):
+        llamadas.append(usar_cache)
+        return _inferencia_doble()
+
+    monkeypatch.setattr(inferencia, "obtener", doble)
+    r = cliente.get("/api/inferencia")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["diseno"]["n"]["CTL"]["animales"] == 4 and d["metricas"][0]["welch"]["p_holm"] == 0.725
+    assert d["sholl"]["modelos"][0]["wald_grupo_total"]["gl"] == 5 and d["pca"]["error"]
+    assert cliente.get("/api/inferencia", params={"recalcular": True}).status_code == 200
+    assert llamadas == [True, False]
+    csv = cliente.get("/api/inferencia/tabla.csv").text.splitlines()
+    assert len(csv) == 2  # encabezado y la única métrica de la familia
+    assert "p_permutacion" in csv[0] and "total_branch_length_um" in csv[1]
+
+
+def test_documento_metodos(cliente, proyecto):
+    assert cliente.get("/api/documentos/metodos").status_code == 404  # el proyecto de juguete no lo tiene
+    (proyecto / "docs/estadistica").mkdir(parents=True)
+    (proyecto / "docs/estadistica/metodos.md").write_text("# Métodos\n")
+    r = cliente.get("/api/documentos/metodos")
+    assert r.status_code == 200 and r.text.startswith("# Métodos")
+    assert cliente.get("/api/documentos/..%2Fsecreto").status_code == 404
