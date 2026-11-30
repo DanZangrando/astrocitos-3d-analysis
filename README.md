@@ -60,11 +60,11 @@ Para desarrollar la interfaz: la API como arriba y `cd web && npm run dev` (reen
 
 ### Páginas
 
-Inicio, Pipeline (generada de `pipeline.yaml`), Calibración, Núcleos (Otsu y Cellpose), Filtrado, Esqueleto y Sholl, Preparado, Comparación y Corrida.
+Inicio, Pipeline (generada de `pipeline.yaml`), Calibración, Núcleos (Otsu y Cellpose), Filtrado, Esqueleto y Sholl, Preparado, Comparación, Células y Corrida.
 En cada paso se pueden probar parámetros sobre un preparado: la calibración corre en segundo plano y escribe en `data/calibracion/`, nunca en `data/processed`.
 La corrida oficial usa `config/parametros.json` y se lanza desde Corrida.
 
-La comparación entre grupos usa el animal (cada carpeta de `data/raw/<grupo>/`) como unidad experimental: diferencias estimadas con IC, g de Hedges, p de Welch con Holm y p por permutación exacta. Métodos en [docs/estadistica/metodos.md](docs/estadistica/metodos.md).
+La comparación entre grupos usa el animal (cada carpeta de `data/raw/<grupo>/`) como unidad experimental: diferencias estimadas con IC, g de Hedges, p de Welch con Holm y p por permutación exacta. Métodos en [docs/estadistica/metodos.md](docs/estadistica/metodos.md). La página Células muestra qué aportan las 1328 células sin tomarlas como réplicas: control negativo, función de desplazamiento, morfotipos, fuentes de variación y diseño del próximo experimento, y relaciones dentro del animal.
 
 ### La app anterior (Streamlit)
 

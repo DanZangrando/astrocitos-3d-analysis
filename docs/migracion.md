@@ -51,6 +51,7 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
 | `06_ Comparación entre Grupos` | `/comparacion/` | Inferencia por animal, sin tests sobre células (ver abajo) |
 | "Recalcular por ámbito" (02 y 03) | `/corrida/` | Lotes por preparado, grupo o todos, con los parámetros oficiales |
 | — | `/pipeline/` | Generada de `pipeline.yaml` (lo escribe `pipeline-architect`) |
+| — | `/celulas/` | Qué se puede aprender de las 1328 células sin tomarlas como réplicas (`astrocitos.celulas`, ver abajo) |
 | `ui/sidebar.py` | — | La barra lateral editaba la calibración con 0,38 µm por defecto en los tres ejes; no se portó (la escala se edita en Calibración) |
 
 ### Comparación entre grupos
@@ -81,6 +82,23 @@ La página muestra:
 Los resúmenes descriptivos por nivel de la primera versión (`src/astrocitos/resumen.py`) siguen en la API y alimentan las células del gráfico
 por animal. No se portaron de la página 06 la elección automática entre t, Welch y Mann-Whitney sobre células, la prueba punto a punto de
 Sholl con FDR ni el PCA con T² paramétrico.
+
+### Células
+
+`src/astrocitos/celulas.py` (de `biostatistics`, `docs/estadistica/auditoria.md` §11) responde qué se puede hacer con las células
+sin pseudorreplicar. La API lo sirve en `GET /api/celulas` (caché `data/resultados/celulas.json`, `?recalcular=true` la ignora) y
+`GET /api/celulas/puntos?x=&y=` devuelve los valores crudos por célula de cada relación para dibujarlos. La página `/celulas/` muestra,
+en este orden: la respuesta corta del módulo; el control negativo (pares de animales del mismo grupo comparados por células: 8 de 9
+con p < 0,05 en longitud, contra 0,45 esperados); la función de desplazamiento por deciles (absoluta con IC o en %, y los deciles de
+cada animal); los morfotipos con el corte declarado a ciegas; los componentes de varianza y el mapa de potencia animales × células
+(efecto observado y d = 1); el bootstrap jerárquico como nota metodológica plegada; las relaciones dentro del animal; y la nota bayesiana.
+
+Dos cosas que el módulo no da y la página no calcula: el IC de la diferencia en % por decil (sólo se muestra el de la diferencia absoluta)
+y la ordenada al origen de cada animal en las relaciones, así que la recta de cada animal se informa como pendiente en una tabla y no
+se dibuja sobre la dispersión.
+
+En los gráficos por animal (Comparación y Células) cada animal tiene su nombre visible, al lado del punto o a la derecha de su curva,
+y se resalta al pasar el cursor o al tocarlo. Así se ve, por ejemplo, que CTL 1-2 cae entre los hipóxicos y CTL 10-08 queda muy arriba.
 
 ## Posibles errores científicos encontrados (no se corrigieron)
 
