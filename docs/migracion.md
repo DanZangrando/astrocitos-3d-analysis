@@ -8,7 +8,7 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
 | API | `api/` | FastAPI: rutas finas que llaman al paquete, lanzan tareas y sirven vistas PNG |
 | Interfaz | `web/` | Next.js 16 (App Router, `output: "export"`), Tailwind 4, estilo de la cátedra |
 
-`./run_app.sh` levanta todo en `http://127.0.0.1:8766`. `streamlit/` sigue en el repositorio como referencia hasta que se apruebe retirarlo.
+`./run_app.sh` levanta todo en `http://127.0.0.1:8766`. El entorno de Python se instala con `uv sync --locked` desde `uv.lock`. `streamlit/` sigue en el repositorio como referencia hasta que se apruebe retirarlo.
 
 ## La ciencia no cambió
 
@@ -36,7 +36,7 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
 - **Tareas largas fuera de la petición:** un proceso por tarea, con estado en `data/tareas/<id>.json`, de a una por vez (candado de archivo, por la GPU).
   Sobreviven a recargar la página; si el proceso muere, la tarea figura como interrumpida.
 - **Procedencia:** cada salida nueva deja `procedencia.json` (parámetros, commit, hash de la imagen, versiones). Las salidas actuales de `data/processed` no la tienen.
-- **Comparación entre grupos:** descriptiva. Ver abajo.
+- **Comparación entre grupos:** inferencia con el animal como unidad (`astrocitos.inferencia`). Ver abajo.
 
 ## Páginas
 
@@ -48,25 +48,39 @@ Rama `claude/streamlit-to-nextjs-migration-02eb6d`. La app pasó a tres capas:
 | `03_ Filtrado de Nucleos de Astrocitos` | `/filtrado/` | Embudo, histogramas de volumen y circularidad, tabla por núcleo, calibración desde el 03 |
 | `04_ Esqueletización y Análisis Sholl 2D` | `/esqueleto/` | Esqueleto sobre la proyección, curvas de Sholl por célula, tablas, calibración desde el 04, Napari 2D con anillos |
 | `05_ Análisis por Preparado` | `/preparado/` | Las seis capas sobre el mismo campo y plano, conteos, tablas, Napari 3D y 2D |
-| `06_ Comparación entre Grupos` | `/comparacion/` | **Descriptiva**, sin tests (ver abajo) |
+| `06_ Comparación entre Grupos` | `/comparacion/` | Inferencia por animal, sin tests sobre células (ver abajo) |
 | "Recalcular por ámbito" (02 y 03) | `/corrida/` | Lotes por preparado, grupo o todos, con los parámetros oficiales |
 | — | `/pipeline/` | Generada de `pipeline.yaml` (lo escribe `pipeline-architect`) |
 | `ui/sidebar.py` | — | La barra lateral editaba la calibración con 0,38 µm por defecto en los tres ejes; no se portó (la escala se edita en Calibración) |
 
 ### Comparación entre grupos
 
-No se portaron los tests de la página 06 (Shapiro, Levene, t, Mann-Whitney, comparación punto a punto con FDR, LME, PCA con T²):
-`biostatistics` audita la pseudoreplicación en `docs/estadistica/`. La página nueva muestra, por métrica:
+El usuario confirmó el 2026-11-30 que cada carpeta `data/raw/<grupo>/<carpeta>` es un animal: 4 CTL y 3 hipoxia.
+La página usa la inferencia por animal de `src/astrocitos/inferencia.py` (escrita por `biostatistics`, métodos en
+`docs/estadistica/metodos.md` y auditoría en `docs/estadistica/auditoria.md`). Sale de `data/processed` sin reprocesar, y
+reproduce la tabla entregada a la investigadora el 2026-11-30. La API la sirve en `GET /api/inferencia` (con
+`?recalcular=true` ignora la caché `data/resultados/inferencia.json`). Ni la API ni Next calculan nada: muestran el dict.
 
-- cada célula, en gris;
-- la **mediana por preparado** (un archivo de `data/raw`);
-- la **media por carpeta** (`data/raw/<grupo>/<carpeta>`, el `individual` de Streamlit) **de las medianas de sus preparados**, para que cada preparado pese lo mismo.
-  La página 06 hacía la media directa de todas las células de la carpeta;
-- el n de cada nivel y grupo, y la aclaración de que la unidad experimental (animal o camada) está en revisión;
-- curvas de Sholl medias por preparado y por carpeta;
-- descarga de las tablas por nivel (`/api/descargas/{celulas,preparados,carpetas,sholl_preparados,sholl_carpetas}.csv`).
+La página muestra:
 
-Los cálculos están en `src/astrocitos/resumen.py`, con tests en `tests/test_resumen.py`. La tabla por célula se arma como `load_all_metrics` de la página 06.
+- **Diseño:** n de animales, preparados y células por grupo, preparados por tanda, los avisos del módulo y la procedencia (fecha, commit, huella de entradas).
+- **Tabla de la familia de Holm (8 métricas):** media ± EE por grupo (n = animales), diferencia estimada con IC 95 % y en %, g de Hedges con IC,
+  p de Welch, p de Holm, p de permutación exacta (35 asignaciones; mínimo 1/35) y si coincide con lo entregado el 30/11.
+  Longitud total y AUC de Sholl figuran como principales propuestas, a posteriori y sin preregistro. Sin estrellas ni colores de significación.
+- **Otras métricas:** descriptivas, con diferencia e IC, sin p.
+- **Un punto por animal** sobre las células en gris, con la media del grupo ± EE entre animales. El módulo no da un IC por grupo
+  (sólo el de la diferencia), así que la barra es ± EE y así se rotula.
+- **Sholl:** curva de cada animal, media del grupo con su rango, y el modelo con curva aleatoria por animal (Wald χ², gl y p por permutación,
+  df 4 y df 3). El p asintótico no se muestra.
+- **PCA** descriptivo con los preparados de fondo, las cargas y el p de permutación de Hotelling.
+- **Potencia:** d mínimo detectable con 4 contra 3 y animales por grupo para el efecto estimado.
+- **Sensibilidad** (desplegable): mediana por preparado y modelo mixto con tanda, con sus advertencias de convergencia.
+- **Métodos:** el texto de `docs/estadistica/metodos.md`, servido por `GET /api/documentos/metodos` (no hay copia).
+- **Descargas:** el JSON completo, la tabla principal en CSV (`/api/inferencia/tabla.csv`) y las tablas por célula y preparado.
+
+Los resúmenes descriptivos por nivel de la primera versión (`src/astrocitos/resumen.py`) siguen en la API y alimentan las células del gráfico
+por animal. No se portaron de la página 06 la elección automática entre t, Welch y Mann-Whitney sobre células, la prueba punto a punto de
+Sholl con FDR ni el PCA con T² paramétrico.
 
 ## Posibles errores científicos encontrados (no se corrigieron)
 
@@ -98,8 +112,7 @@ Los cálculos están en `src/astrocitos/resumen.py`, con tests en `tests/test_re
 ## Lo que falta para retirar Streamlit
 
 - Que alguien que usa la app recorra las páginas nuevas y apruebe el reemplazo.
-- Decidir con `biostatistics` qué inferencia, si alguna, vuelve a la página de comparación (y con qué unidad experimental). PCA y prueba punto a
-  punto de Sholl no están en la app nueva.
+- Que la investigadora revise la página de comparación contra lo que se le entregó el 30/11 (la app marca métrica por métrica si coincide).
 - Unificar el archivo de parámetros: hoy hay dos (`streamlit/calibration.json` y `config/parametros.json`). Al borrar `streamlit/` queda el segundo.
 - Correr un paso 02 (Cellpose) desde la app con GPU y revisar las máscaras (en esta migración sólo se comprobó que Cellpose 4.0.6 y torch se instalan y ven la GPU).
 - Probar el botón "Abrir en Napari" con una persona mirando la pantalla (no se abrió una ventana en esta migración).

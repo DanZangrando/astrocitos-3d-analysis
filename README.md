@@ -11,7 +11,7 @@ Este proyecto implementa un pipeline robusto para caracterizar la reactividad as
 *   **Análisis Topológico 2D Nativo**: Proyección inteligente y esqueletización basada en grafos para máxima resolución espacial.
 *   **Biomarcadores Robustos**: Cuantificación precisa de complejidad, volumen y ramificación.
 *   **Interfaz Interactiva**: Next.js y FastAPI sobre un paquete Python, con Napari para la revisión en 3D.
-*   **Comparación entre grupos**: descriptiva por célula, preparado y carpeta; la estadística está en revisión.
+*   **Comparación entre grupos**: inferencia con el animal como unidad experimental (4 CTL y 3 hipoxia), con permutación exacta, Holm y sensibilidad.
 
 ## Pipeline de Análisis
 
@@ -44,14 +44,13 @@ cd astrocitos-3d-analysis
 ./run_app.sh
 ```
 
-`run_app.sh` crea `.venv` si falta (con Cellpose, torch y Napari como extras; si no se pueden instalar, la app arranca igual y esos pasos figuran como no disponibles), compila la interfaz si cambió y abre la app en `http://127.0.0.1:8766`, sólo en esta PC.
+`run_app.sh` crea o pone al día `.venv` con `uv sync --locked` (con Cellpose, torch y Napari como extras; si no se pueden instalar, la app arranca igual y esos pasos figuran como no disponibles), compila la interfaz si cambió y abre la app en `http://127.0.0.1:8766`, sólo en esta PC.
 
 A mano:
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"            # base
-uv pip install --python .venv/bin/python -e ".[cellpose,visor]" # Cellpose/torch y Napari, opcionales
+uv sync --locked --extra dev                                    # base, con las versiones de uv.lock
+uv sync --locked --extra dev --extra cellpose --extra visor     # con Cellpose/torch y Napari, opcionales
 .venv/bin/python -m pytest                                      # tests del paquete y de la API
 (cd web && npm install && npm run build)                        # interfaz estática en web/out
 .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8766
@@ -65,7 +64,7 @@ Inicio, Pipeline (generada de `pipeline.yaml`), Calibración, Núcleos (Otsu y C
 En cada paso se pueden probar parámetros sobre un preparado: la calibración corre en segundo plano y escribe en `data/calibracion/`, nunca en `data/processed`.
 La corrida oficial usa `config/parametros.json` y se lanza desde Corrida.
 
-La comparación entre grupos es descriptiva (célula, mediana por preparado, media por carpeta, con su n), sin p-valores, mientras se revisa la unidad experimental.
+La comparación entre grupos usa el animal (cada carpeta de `data/raw/<grupo>/`) como unidad experimental: diferencias estimadas con IC, g de Hedges, p de Welch con Holm y p por permutación exacta. Métodos en [docs/estadistica/metodos.md](docs/estadistica/metodos.md).
 
 ### La app anterior (Streamlit)
 
