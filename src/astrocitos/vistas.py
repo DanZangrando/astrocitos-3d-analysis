@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import tifffile
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 from skimage.segmentation import find_boundaries
 
@@ -86,6 +86,17 @@ def superponer(rgb: np.ndarray, mask: np.ndarray, tipo: str, color: str, opacida
     return salida
 
 
+@lru_cache(maxsize=8)
+def _fuente(tam: int) -> ImageFont.ImageFont:
+    """Una fuente TrueType con «µ»; la de PIL por defecto no la tiene."""
+    for nombre in ("DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Regular.ttf"):
+        try:
+            return ImageFont.truetype(nombre, tam)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
 def barra_escala(img: Image.Image, um_por_px: float) -> Image.Image:
     """Barra de escala abajo a la derecha, con una longitud redonda cerca del 15 % del ancho."""
     if not um_por_px or um_por_px <= 0:
@@ -98,7 +109,7 @@ def barra_escala(img: Image.Image, um_por_px: float) -> Image.Image:
     alto = max(3, img.width // 200)
     x1, y1 = img.width - m, img.height - m
     d.rectangle([x1 - px, y1 - alto, x1, y1], fill=(255, 255, 255))
-    d.text((x1 - px, y1 - alto - 14), f"{largo} µm", fill=(255, 255, 255))
+    d.text((x1 - px, y1 - alto - 16), f"{largo} µm", fill=(255, 255, 255), font=_fuente(max(11, img.width // 60)))
     return img
 
 

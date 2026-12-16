@@ -1,0 +1,207 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { Aviso, Boton, Cargando, Cifra, Tarjeta, Titulo } from "@/components/Comunes";
+import { enviar, fijo, intervalo, pedir, valorP } from "@/lib/api";
+import { useJSON } from "@/lib/usar";
+
+type Muestra = { muestra: string; n: number; N: number; semilla: number; creada: string; revisadas: number; revisores: string[]; nota: string };
+type Lista = { muestras: Muestra[]; N: number; sugeridos: { semiancho: number; n: number }[] };
+type Siguiente = { codigo: string | null; hechas: number; total: number };
+type Prop = { revisadas: number; astrocito: number; no_astrocito: number; no_se: number; n: number; precision: number | null; ic95: (number | null)[]; fdr: number | null; fdr_ic95: (number | null)[]; precision_si_no_se_es_falso: number | null; precision_si_no_se_es_verdadero: number | null };
+type Resultados = {
+  revisores: string[]; revisadas: number; total_muestra: number; completa: boolean; total: Prop;
+  falsos_esperados: { N: number; falsos: number; ic95: number[] } | null; por_grupo: Record<string, Prop>;
+  diferencia_grupos: { grupos: string[]; diferencia: number | null; ic95: (number | null)[]; p_fisher: number | null } | null;
+  por_animal: (Prop & { grupo: string; carpeta: string; N: number })[];
+  acuerdo: { revisores: string[]; comunes: number; acuerdo: number | null; kappa: number | null }[];
+  tasa_seleccion: { grupo: string; carpeta: string; nucleos_lejos_del_borde: number; pasan_cascara: number; finales: number; fraccion_finales: number }[];
+};
+
+const NOMBRE: Record<string, string> = { CTL: "Control", Hypoxia: "Hipoxia" };
+const pct = (v: number | null | undefined, d = 1) => (typeof v === "number" ? `${fijo(v * 100, d)} %` : "—");
+const icPct = (ic: (number | null)[] | undefined) => (ic && ic[0] !== null && ic[1] !== null ? `${fijo((ic[0] as number) * 100, 1)} a ${fijo((ic[1] as number) * 100, 1)} %` : "—");
+const th = "text-left font-semibold px-2 py-1.5 border-b border-gray-200";
+const td = "px-2 py-1 whitespace-nowrap";
+
+function Crear({ lista, alCrear }: { lista: Lista; alCrear: (id: string) => void }) {
+  const sugerido = lista.sugeridos.find((s) => s.semiancho === 0.03)?.n ?? 300;
+  const [n, setN] = useState(sugerido);
+  const [semilla, setSemilla] = useState(20261215);
+  const [error, setError] = useState<string | null>(null);
+  const crear = async () => {
+    try {
+      const r = await enviar<{ muestra: string }>("/api/validacion", { n, semilla });
+      alCrear(r.muestra);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
+  return (
+    <div className="space-y-2 text-sm">
+      <p>Población: <strong className="cifras">{lista.N}</strong> astrocitos finales. Para una precisión esperada de 0,9, el intervalo del 95 % queda en{" "}
+        {lista.sugeridos.map((s, i) => <span key={s.semiancho}>{i ? ", " : ""}<button type="button" className="underline text-acento cifras" onClick={() => setN(s.n)}>± {fijo(s.semiancho * 100, 0)} puntos con {s.n}</button></span>)}.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col text-xs text-gray-600">Células<input type="number" min={1} max={lista.N} value={n} onChange={(e) => setN(Number(e.target.value))} className="border rounded px-2 py-1 w-28 text-sm text-gray-900" /></label>
+        <label className="flex flex-col text-xs text-gray-600">Semilla<input type="number" value={semilla} onChange={(e) => setSemilla(Number(e.target.value))} className="border rounded px-2 py-1 w-36 text-sm text-gray-900" /></label>
+        <Boton onClick={crear}>Sortear muestra</Boton>
+      </div>
+      <p className="text-xs text-gray-600">Al azar, estratificada por animal en proporción a sus células, con códigos ciegos. La semilla queda guardada: con la misma semilla sale la misma muestra.</p>
+      {error && <Aviso tipo="mal">{error}</Aviso>}
+    </div>
+  );
+}
+
+function Revisar({ muestra }: { muestra: string }) {
+  const [revisor, setRevisor] = useState("");
+  const [fijado, setFijado] = useState<string | null>(null);
+  const [sig, setSig] = useState<Siguiente | null>(null);
+  const [anterior, setAnterior] = useState<string | null>(null);
+  const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const base = `/api/validacion/${encodeURIComponent(muestra)}`;
+  useEffect(() => { try { setRevisor(localStorage.getItem("revisor") ?? ""); } catch {} }, []);
+  useEffect(() => {
+    if (!fijado) return;
+    pedir<Siguiente>(`${base}/siguiente?revisor=${encodeURIComponent(fijado)}`).then(setSig).catch((e) => setError(String(e)));
+  }, [fijado, base]);
+  const decidir = useCallback(async (decision: string, codigo?: string) => {
+    const c = codigo ?? corrigiendo ?? sig?.codigo;
+    if (!c || !fijado) return;
+    try {
+      const r = await enviar<Siguiente>(`${base}/decision`, { codigo: c, revisor: fijado, decision }, "PUT");
+      setAnterior(c);
+      setCorrigiendo(null);
+      setSig(r);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  }, [sig, fijado, base, corrigiendo]);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      const k = e.key.toLowerCase();
+      if (k === "a") decidir("astrocito");
+      else if (k === "n") decidir("no_astrocito");
+      else if (k === "s" || k === "?") decidir("no_se");
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [decidir]);
+
+  if (!fijado) return (
+    <form className="flex items-end gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); if (revisor.trim()) { try { localStorage.setItem("revisor", revisor.trim()); } catch {} setFijado(revisor.trim()); } }}>
+      <label className="flex flex-col text-xs text-gray-600">Quién revisa<input value={revisor} onChange={(e) => setRevisor(e.target.value)} placeholder="Iniciales" className="border rounded px-2 py-1 w-40 text-sm text-gray-900" /></label>
+      <Boton type="submit" disabled={!revisor.trim()}>Empezar</Boton>
+    </form>
+  );
+  if (error) return <Aviso tipo="mal">{error}</Aviso>;
+  if (!sig) return <Cargando />;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>Revisa <strong>{fijado}</strong> · <span className="cifras">{sig.hechas} de {sig.total}</span></span>
+        <div className="h-2 flex-1 min-w-40 max-w-md bg-gray-100 rounded-full overflow-hidden"><div className="h-full bg-catedra" style={{ width: `${(100 * sig.hechas) / Math.max(sig.total, 1)}%` }} /></div>
+        <button type="button" className="text-xs underline text-gray-600" onClick={() => { setFijado(null); setSig(null); }}>Cambiar revisor</button>
+      </div>
+      {(corrigiendo ?? sig.codigo) === null ? <Aviso tipo="bien">Terminaste la muestra. Los resultados están abajo.</Aviso> : (
+        <>
+          <p className="text-sm"><strong>¿El núcleo marcado es de un astrocito GFAP+?</strong> <span className="text-gray-600">Izquierda: GFAP sola (las marcas señalan el núcleo). Derecha: DAPI (azul) y GFAP (verde), con el contorno del núcleo. Proyección de los planos del núcleo ± 3 µm.</span></p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={corrigiendo ?? sig.codigo} src={`${base}/recorte/${corrigiendo ?? sig.codigo}.png`} alt={`Célula ${corrigiendo ?? sig.codigo}`} className="w-full max-w-4xl rounded border border-gray-200 bg-black" />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-gray-500 cifras mr-2">{corrigiendo ? `Corrigiendo ${corrigiendo}` : sig.codigo}</span>
+            <Boton onClick={() => decidir("astrocito")}>Astrocito (A)</Boton>
+            <Boton secundario onClick={() => decidir("no_astrocito")}>No es astrocito (N)</Boton>
+            <Boton secundario onClick={() => decidir("no_se")}>No se puede decidir (S)</Boton>
+            {anterior && !corrigiendo && <button type="button" className="text-xs underline text-gray-600 ml-2" onClick={() => setCorrigiendo(anterior)}>Volver a la anterior ({anterior})</button>}
+            {corrigiendo && <button type="button" className="text-xs underline text-gray-600 ml-2" onClick={() => setCorrigiendo(null)}>Cancelar</button>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TablaProp({ filas }: { filas: { nombre: string; p: Prop; N?: number }[] }) {
+  return (
+    <div className="overflow-x-auto border border-gray-200 rounded-lg">
+      <table className="text-sm cifras w-full">
+        <thead className="bg-gray-50"><tr><th className={th}></th>{filas.some((f) => f.N) && <th className={th}>N</th>}<th className={th}>Revisadas</th><th className={th}>Astrocito</th><th className={th}>No</th><th className={th}>No se sabe</th><th className={th}>Precisión</th><th className={th}>IC 95 %</th><th className={th}>Falsos descubrimientos</th></tr></thead>
+        <tbody>{filas.map(({ nombre, p, N }) => (
+          <tr key={nombre} className="border-t border-gray-100"><td className={td}>{nombre}</td>{filas.some((f) => f.N) && <td className={td}>{N ?? "—"}</td>}<td className={td}>{p.revisadas}</td><td className={td}>{p.astrocito}</td><td className={td}>{p.no_astrocito}</td><td className={td}>{p.no_se}</td><td className={`${td} font-semibold`}>{pct(p.precision)}</td><td className={td}>{icPct(p.ic95)}</td><td className={td}>{pct(p.fdr)}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function VerResultados({ muestra, version }: { muestra: string; version: number }) {
+  const { datos: r, error } = useJSON<Resultados>(`/api/validacion/${encodeURIComponent(muestra)}/resultados`, version);
+  if (!r) return <Cargando error={error} />;
+  if (!r.revisadas) return <p className="text-sm text-gray-600">Todavía no hay células revisadas.</p>;
+  const t = r.total;
+  const d = r.diferencia_grupos;
+  return (
+    <div className="space-y-4">
+      {!r.completa && <Aviso>Revisadas {r.revisadas} de {r.total_muestra}: los números son parciales hasta terminar la muestra.</Aviso>}
+      <div className="grid sm:grid-cols-3 gap-3">
+        <Cifra n={pct(t.precision)} etiqueta="Precisión (VPP)" ayuda={`IC 95 % ${icPct(t.ic95)}`} />
+        <Cifra n={pct(t.fdr)} etiqueta="Falsos descubrimientos" ayuda={`IC 95 % ${icPct(t.fdr_ic95)}`} />
+        <Cifra n={r.falsos_esperados ? fijo(r.falsos_esperados.falsos, 0) : "—"} etiqueta={`Falsos esperados de ${r.falsos_esperados?.N ?? "—"}`} ayuda={r.falsos_esperados ? `IC 95 % ${intervalo(r.falsos_esperados.ic95, 0)}` : undefined} />
+      </div>
+      <p className="text-xs text-gray-600 cifras">IC 95 % (Clopper-Pearson): precisión {icPct(t.ic95)} · falsos descubrimientos {icPct(t.fdr_ic95)}{r.falsos_esperados ? ` · falsos esperados ${intervalo(r.falsos_esperados.ic95, 0)}` : ""}.</p>
+      <p className="text-sm text-gray-700">Sin contar las {t.no_se} que no se pudieron decidir. Si todas fueran falsas, la precisión sería {pct(t.precision_si_no_se_es_falso)}; si todas fueran astrocitos, {pct(t.precision_si_no_se_es_verdadero)}.</p>
+      <TablaProp filas={Object.entries(r.por_grupo).map(([g, p]) => ({ nombre: NOMBRE[g] ?? g, p }))} />
+      {d && d.diferencia !== null && <p className="text-sm">Diferencia de precisión, {NOMBRE[d.grupos[0]] ?? d.grupos[0]} − {NOMBRE[d.grupos[1]] ?? d.grupos[1]}: <strong className="cifras">{fijo(d.diferencia * 100, 1)} puntos</strong> (IC 95 % de Newcombe {icPct(d.ic95).replace(" %", "")} puntos; Fisher p = {valorP(d.p_fisher)}). Descriptivo: lo que importa es que la contaminación sea baja en los dos grupos.</p>}
+      <details className="text-sm"><summary className="cursor-pointer text-acento">Por animal</summary>
+        <div className="mt-2"><TablaProp filas={r.por_animal.map((a) => ({ nombre: `${a.carpeta}`, p: a, N: a.N }))} /></div>
+      </details>
+      {r.acuerdo.length > 0 && <div className="text-sm">{r.acuerdo.map((a) => <p key={a.revisores.join()}>Acuerdo entre {a.revisores.join(" y ")}: <span className="cifras">{pct(a.acuerdo)}</span> en {a.comunes} células comunes, kappa de Cohen <span className="cifras">{fijo(a.kappa, 2)}</span>. La decisión final es la unánime; si discrepan, cuenta como «no se puede decidir».</p>)}</div>}
+      <details className="text-sm"><summary className="cursor-pointer text-acento">Fracción de núcleos que el método eligió, por animal</summary>
+        <div className="overflow-x-auto border border-gray-200 rounded-lg mt-2"><table className="text-sm cifras w-full">
+          <thead className="bg-gray-50"><tr><th className={th}>Animal</th><th className={th}>Núcleos lejos del borde</th><th className={th}>Pasan la cáscara</th><th className={th}>Astrocitos finales</th><th className={th}>Fracción</th></tr></thead>
+          <tbody>{r.tasa_seleccion.map((a) => <tr key={a.carpeta} className="border-t border-gray-100"><td className={td}>{NOMBRE[a.grupo] ?? a.grupo} · {a.carpeta}</td><td className={td}>{a.nucleos_lejos_del_borde}</td><td className={td}>{a.pasan_cascara}</td><td className={td}>{a.finales}</td><td className={td}>{pct(a.fraccion_finales)}</td></tr>)}</tbody>
+        </table></div>
+        <p className="text-xs text-gray-600 mt-1">Descriptivo: muestra si la regla elige en proporciones parecidas en los dos grupos. No es la sensibilidad (no se revisaron los descartados).</p>
+      </details>
+      <a href={`/api/validacion/${encodeURIComponent(muestra)}/decisiones.csv`} className="text-sm underline text-acento">Descargar la muestra con las decisiones (CSV, con grupo y animal)</a>
+    </div>
+  );
+}
+
+export default function Validacion() {
+  const [version, setVersion] = useState(0);
+  const { datos: lista, error } = useJSON<Lista>("/api/validacion", version);
+  const [elegida, setElegida] = useState<string | null>(null);
+  const [texto, setTexto] = useState<string | null>(null);
+  useEffect(() => { fetch("/api/documentos/validacion").then((r) => (r.ok ? r.text() : null)).then(setTexto).catch(() => setTexto(null)); }, []);
+  useEffect(() => { if (lista && !elegida && lista.muestras.length) setElegida(lista.muestras[lista.muestras.length - 1].muestra); }, [lista, elegida]);
+  if (!lista) return <div><Titulo>Validación de la selección</Titulo><Cargando error={error} /></div>;
+  return (
+    <div className="space-y-4">
+      <Titulo sub={<>Revisión a ciegas de una muestra al azar de los astrocitos que eligió el método. Estima la <strong>precisión</strong>: de los que el método llama astrocito, cuántos lo son. No estima la sensibilidad: el objetivo es medir astrocitos seguros, elegidos igual en las dos condiciones, no encontrarlos todos.</>}>
+        Validación de la selección
+      </Titulo>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Tarjeta titulo="Muestras">
+          {lista.muestras.length > 0 && (
+            <ul className="text-sm space-y-1 mb-3">{lista.muestras.map((m) => (
+              <li key={m.muestra}><label className="flex items-center gap-2"><input type="radio" name="muestra" checked={elegida === m.muestra} onChange={() => setElegida(m.muestra)} className="accent-catedra" />
+                <span className="cifras">{m.muestra}</span><span className="text-gray-600">· {m.revisadas} de {m.n} revisadas{m.revisores.length ? ` · ${m.revisores.join(", ")}` : ""}</span></label></li>
+            ))}</ul>
+          )}
+          <Crear lista={lista} alCrear={(id) => { setElegida(id); setVersion((v) => v + 1); }} />
+        </Tarjeta>
+        <Tarjeta titulo="Cómo revisar">
+          <ul className="text-sm list-disc pl-5 space-y-1">
+            <li>Cada célula aparece con un código; no se ve el grupo ni el animal.</li>
+            <li>Mirá si el núcleo marcado tiene alrededor un cuerpo con prolongaciones GFAP+ propias. Teclas: <kbd>A</kbd> astrocito, <kbd>N</kbd> no, <kbd>S</kbd> no se puede decidir.</li>
+            <li>Lo ideal: dos personas revisan la misma muestra por separado (cada una con sus iniciales).</li>
+            <li>Las decisiones quedan en <code>data/validacion/&lt;muestra&gt;/decisiones.csv</code>; se puede parar y seguir después.</li>
+          </ul>
+        </Tarjeta>
+      </div>
+      {elegida && <Tarjeta titulo="Revisar"><Revisar key={elegida} muestra={elegida} /></Tarjeta>}
+      {elegida && <Tarjeta titulo="Resultados" extra={<button type="button" className="text-xs underline" onClick={() => setVersion((v) => v + 1)}>Actualizar</button>}><VerResultados muestra={elegida} version={version} /></Tarjeta>}
+      {texto && <Tarjeta titulo="Qué se valida y cómo explicarlo"><div className="prose prose-sm max-w-none"><ReactMarkdown>{texto}</ReactMarkdown></div></Tarjeta>}
+    </div>
+  );
+}

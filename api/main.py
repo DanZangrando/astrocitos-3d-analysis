@@ -19,7 +19,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from astrocitos import celulas, corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, visor, vistas
+from astrocitos import celulas, corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, validacion, visor, vistas
 from astrocitos.segmentacion import cellpose_disponible
 
 from . import modelos as m
@@ -352,7 +352,90 @@ def puntos_relacion(x: str, y: str):
                                        for r in t[["grupo", "carpeta", x, y]].itertuples(index=False)]}
 
 
-DOCUMENTOS = {"metodos": ("docs", "estadistica", "metodos.md")}
+class PedidoMuestra(BaseModel):
+    n: int
+    semilla: int
+    nota: str = ""
+
+
+class PedidoDecision(BaseModel):
+    codigo: str
+    revisor: str
+    decision: Literal["astrocito", "no_astrocito", "no_se"]
+    comentario: str = ""
+
+
+def _muestra(muestra_id: str) -> str:
+    try:
+        if not (validacion.carpeta(muestra_id) / "muestra.csv").exists():
+            raise HTTPException(404, "Esa muestra no existe")
+    except ValueError as err:
+        raise HTTPException(404, str(err)) from None
+    return muestra_id
+
+
+@app.get("/api/validacion")
+def validacion_muestras():
+    """Las muestras de validación manual, con cuántas células lleva revisadas cada una, y el tamaño de la población."""
+    pob = validacion.poblacion()
+    return {"muestras": validacion.listar(), "N": int(len(pob)),
+            "sugeridos": [{"semiancho": s, "n": validacion.tamano_muestra(len(pob), 0.9, s)} for s in (0.05, 0.03, 0.02)]}
+
+
+@app.post("/api/validacion")
+def validacion_crear(pedido: PedidoMuestra):
+    """Sortea una muestra nueva de astrocitos finales, estratificada por animal, con códigos ciegos."""
+    try:
+        return validacion.crear_muestra(pedido.n, pedido.semilla, pedido.nota)
+    except (ValueError, FileExistsError) as err:
+        raise HTTPException(422, str(err)) from None
+
+
+@app.get("/api/validacion/{muestra_id}/siguiente")
+def validacion_siguiente(muestra_id: str, revisor: str):
+    """El próximo código que le falta revisar a ``revisor``. Sólo el código: ni grupo ni animal."""
+    return validacion.siguiente(_muestra(muestra_id), revisor)
+
+
+@app.get("/api/validacion/{muestra_id}/recorte/{codigo}.png")
+def validacion_recorte(muestra_id: str, codigo: str):
+    try:
+        png = validacion.recorte(_muestra(muestra_id), codigo)
+    except KeyError:
+        raise HTTPException(404, "Código inexistente") from None
+    except (FileNotFoundError, ValueError) as err:
+        raise HTTPException(422, str(err)) from None
+    return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
+
+
+@app.put("/api/validacion/{muestra_id}/decision")
+def validacion_decidir(muestra_id: str, pedido: PedidoDecision):
+    try:
+        validacion.decidir(_muestra(muestra_id), pedido.codigo, pedido.revisor, pedido.decision, pedido.comentario)
+    except KeyError:
+        raise HTTPException(404, "Código inexistente") from None
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from None
+    return validacion.siguiente(muestra_id, pedido.revisor)
+
+
+@app.get("/api/validacion/{muestra_id}/resultados")
+def validacion_resultados(muestra_id: str):
+    """Precisión (VPP) y tasa de falsos descubrimientos con IC exacto, por grupo y por animal, y acuerdo entre revisores."""
+    return validacion.resultados(_muestra(muestra_id))
+
+
+@app.get("/api/validacion/{muestra_id}/decisiones.csv")
+def validacion_csv(muestra_id: str):
+    """Muestra y decisiones juntas, con grupo y animal ya descubiertos: para el material suplementario."""
+    m = validacion.leer_muestra(_muestra(muestra_id))
+    d = validacion.leer_decisiones(muestra_id)
+    t = m.merge(d, on="codigo", how="left")
+    return Response(t.to_csv(index=False), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="validacion_{muestra_id}.csv"'})
+
+
+DOCUMENTOS = {"metodos": ("docs", "estadistica", "metodos.md"), "validacion": ("docs", "estadistica", "validacion.md")}
 
 
 @app.get("/api/documentos/{nombre}")
