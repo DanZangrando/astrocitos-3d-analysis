@@ -72,3 +72,20 @@ def test_kappa_y_decision_final():
 def test_tamano_muestra():
     assert v.tamano_muestra(1328, 0.9, 0.03) == 299
     assert v.tamano_muestra(10, 0.9, 0.01) == 10
+
+
+def test_sholl_de_un_codigo_sale_de_su_preparado(pob, monkeypatch, tmp_path):
+    proc = tmp_path / "proc" / "p"
+    (proc / "skeletons").mkdir(parents=True)
+    pd.DataFrame({"label": [7, 7, 8], "radius_um": [0.5, 0.0, 0.0], "intersections": [3, 1, 9]}).to_csv(proc / "sholl_2d.csv", index=False)
+    pd.DataFrame({"label": [7, 8], "critical_radius_um": [0.5, 2.0], "peak_intersections": [3.0, 9.0], "auc": [1.0, 4.0]}).to_csv(proc / "sholl_summary.csv", index=False)
+    pd.DataFrame({"label": [8, 7], "skeleton_length_um": [50.0, 20.0], "n_branches": [5, 2], "n_endpoints": [4, 2]}).to_csv(proc / "skeletons" / "summary.csv", index=False)
+    monkeypatch.setattr(v.rutas, "procesados", lambda: tmp_path / "proc")
+    mid = v.crear_muestra(5, 1)["muestra"]
+    m = v.leer_muestra(mid)
+    m.loc[0, "label"] = 7
+    m.to_csv(v.carpeta(mid) / "muestra.csv", index=False)
+    s = v.sholl(mid, m.codigo.iloc[0])
+    assert s["curva"] == [{"r": 0.0, "n": 1.0}, {"r": 0.5, "n": 3.0}]
+    assert s["resumen"] == {"radio_critico_um": 0.5, "maximo": 3.0, "auc": 1.0, "longitud_um": 20.0, "ramas": 2, "extremos": 2}
+    assert set(s) == {"codigo", "curva", "resumen"}  # nada del grupo ni del animal

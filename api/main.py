@@ -408,6 +408,15 @@ def validacion_recorte(muestra_id: str, codigo: str):
     return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
 
 
+@app.get("/api/validacion/{muestra_id}/sholl/{codigo}")
+def validacion_sholl(muestra_id: str, codigo: str):
+    """Curva de Sholl y medidas de la célula de ese código, sin grupo ni animal."""
+    try:
+        return validacion.sholl(_muestra(muestra_id), codigo)
+    except KeyError:
+        raise HTTPException(404, f"No hay un código {codigo} en la muestra")
+
+
 @app.put("/api/validacion/{muestra_id}/decision")
 def validacion_decidir(muestra_id: str, pedido: PedidoDecision):
     try:

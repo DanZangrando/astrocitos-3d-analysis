@@ -9,6 +9,7 @@ import { useJSON } from "@/lib/usar";
 type Muestra = { muestra: string; n: number; N: number; semilla: number; creada: string; revisadas: number; revisores: string[]; nota: string };
 type Lista = { muestras: Muestra[]; N: number; sugeridos: { semiancho: number; n: number }[] };
 type Siguiente = { codigo: string | null; hechas: number; total: number };
+type Sholl = { codigo: string; curva: { r: number; n: number }[]; resumen: { radio_critico_um?: number; maximo?: number; auc?: number; longitud_um?: number; ramas?: number; extremos?: number } };
 type Prop = { revisadas: number; astrocito: number; no_astrocito: number; no_se: number; n: number; precision: number | null; ic95: (number | null)[]; fdr: number | null; fdr_ic95: (number | null)[]; precision_si_no_se_es_falso: number | null; precision_si_no_se_es_verdadero: number | null };
 type Resultados = {
   revisores: string[]; revisadas: number; total_muestra: number; completa: boolean; total: Prop;
@@ -47,6 +48,33 @@ function Crear({ lista, alCrear }: { lista: Lista; alCrear: (id: string) => void
       </div>
       <p className="text-xs text-gray-600">Al azar, estratificada por animal en proporción a sus células, con códigos ciegos. La semilla queda guardada: con la misma semilla sale la misma muestra.</p>
       {error && <Aviso tipo="mal">{error}</Aviso>}
+    </div>
+  );
+}
+
+/** Curva de Sholl de la célula que se revisa: intersecciones contra el radio. */
+function CurvaSholl({ url }: { url: string }) {
+  const { datos: s } = useJSON<Sholl>(url, 0);
+  if (!s) return <div className="h-48" />;
+  if (!s.curva.length) return <p className="text-xs text-gray-600">Sin curva de Sholl en la corrida.</p>;
+  const W = 300, H = 170, m = { i: 30, d: 8, a: 8, b: 26 };
+  const rmax = Math.max(...s.curva.map((p) => p.r)), nmax = Math.max(1, ...s.curva.map((p) => p.n));
+  const X = (r: number) => m.i + (r / rmax) * (W - m.i - m.d);
+  const Y = (n: number) => H - m.b - (n / nmax) * (H - m.a - m.b);
+  const camino = s.curva.map((p, i) => `${i ? "L" : "M"}${X(p.r).toFixed(1)},${Y(p.n).toFixed(1)}`).join("");
+  const r = s.resumen;
+  return (
+    <div className="text-xs text-gray-700">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-xs" role="img" aria-label="Curva de Sholl">
+        <line x1={m.i} x2={W - m.d} y1={H - m.b} y2={H - m.b} stroke="#9ca3af" />
+        <line x1={m.i} x2={m.i} y1={m.a} y2={H - m.b} stroke="#9ca3af" />
+        {[0, 5, 10, 15, 20, 25].filter((t) => t <= rmax).map((t) => <text key={t} x={X(t)} y={H - m.b + 13} fontSize="10" textAnchor="middle" fill="#4b5563">{t}</text>)}
+        <text x={(W + m.i) / 2} y={H - 2} fontSize="10" textAnchor="middle" fill="#4b5563">Radio (µm)</text>
+        {[0, nmax].map((t) => <text key={t} x={m.i - 4} y={Y(t) + 3} fontSize="10" textAnchor="end" fill="#4b5563">{t}</text>)}
+        <path d={camino} fill="none" stroke="#db2777" strokeWidth="1.8" />
+      </svg>
+      <p className="cifras">Máximo {r.maximo != null ? fijo(r.maximo, 0) : "—"} cruces · radio crítico {r.radio_critico_um != null ? fijo(r.radio_critico_um, 1) : "—"} µm · AUC {r.auc != null ? fijo(r.auc, 1) : "—"}</p>
+      <p className="cifras">Esqueleto {r.longitud_um != null ? fijo(r.longitud_um, 0) : "—"} µm · {r.ramas ?? "—"} ramas · {r.extremos ?? "—"} extremos</p>
     </div>
   );
 }
@@ -103,9 +131,12 @@ function Revisar({ muestra }: { muestra: string }) {
       </div>
       {(corrigiendo ?? sig.codigo) === null ? <Aviso tipo="bien">Terminaste la muestra. Los resultados están abajo.</Aviso> : (
         <>
-          <p className="text-sm"><strong>¿El núcleo marcado es de un astrocito GFAP+?</strong> <span className="text-gray-600">Izquierda: GFAP sola (las marcas señalan el núcleo). Derecha: DAPI (azul) y GFAP (verde), con el contorno del núcleo. Proyección de los planos del núcleo ± 3 µm.</span></p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={corrigiendo ?? sig.codigo} src={`${base}/recorte/${corrigiendo ?? sig.codigo}.png`} alt={`Célula ${corrigiendo ?? sig.codigo}`} className="w-full max-w-4xl rounded border border-gray-200 bg-black" />
+          <p className="text-sm"><strong>¿La célula marcada es un astrocito GFAP+?</strong> <span className="text-gray-600">1: GFAP sola, las marcas señalan el núcleo. 2: DAPI (azul) y GFAP (verde) con el contorno del núcleo; los dos son los planos del núcleo ± 3 µm. 3: lo que se midió, la proyección de GFAP con el esqueleto de esta célula (amarillo), el núcleo (cian) y los círculos de Sholl cada 5 µm.</span></p>
+          <div className="flex flex-wrap items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img key={corrigiendo ?? sig.codigo} src={`${base}/recorte/${corrigiendo ?? sig.codigo}.png`} alt={`Célula ${corrigiendo ?? sig.codigo}`} className="w-full max-w-5xl rounded border border-gray-200 bg-black" />
+            <CurvaSholl key={`s-${corrigiendo ?? sig.codigo}`} url={`${base}/sholl/${corrigiendo ?? sig.codigo}`} />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-gray-500 cifras mr-2">{corrigiendo ? `Corrigiendo ${corrigiendo}` : sig.codigo}</span>
             <Boton onClick={() => decidir("astrocito")}>Astrocito (A)</Boton>
@@ -193,7 +224,7 @@ export default function Validacion() {
         <Tarjeta titulo="Cómo revisar">
           <ul className="text-sm list-disc pl-5 space-y-1">
             <li>Cada célula aparece con un código; no se ve el grupo ni el animal.</li>
-            <li>Mirá si el núcleo marcado tiene alrededor un cuerpo con prolongaciones GFAP+ propias. Teclas: <kbd>A</kbd> astrocito, <kbd>N</kbd> no, <kbd>S</kbd> no se puede decidir.</li>
+            <li>Mirá si el núcleo marcado tiene alrededor un cuerpo con prolongaciones GFAP+ propias. El panel 3 y la curva muestran lo que se midió de esa célula; la decisión es si es un astrocito. Teclas: <kbd>A</kbd> astrocito, <kbd>N</kbd> no, <kbd>S</kbd> no se puede decidir.</li>
             <li>Lo ideal: dos personas revisan la misma muestra por separado (cada una con sus iniciales).</li>
             <li>Las decisiones quedan en <code>data/validacion/&lt;muestra&gt;/decisiones.csv</code>; se puede parar y seguir después.</li>
           </ul>

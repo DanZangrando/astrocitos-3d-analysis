@@ -51,6 +51,7 @@ from . import imagenes, inferencia, parametros, rutas, vistas
 VERSION = "1"
 DECISIONES = ("astrocito", "no_astrocito", "no_se")
 COLUMNAS_MUESTRA = ["codigo", "orden", "grupo", "carpeta", "preparado", "label", "centroid_y_um", "centroid_x_um"]
+VERSION_RECORTE = 2  # cambia al cambiar lo que dibuja el recorte (invalida la caché)
 VENTANA_UM = 60.0  # lado del recorte para revisar
 MARGEN_Z_UM = 3.0  # planos por encima y por debajo del núcleo en la proyección del recorte
 
@@ -184,27 +185,38 @@ def _escala(stem: str) -> tuple[float, float, float]:
     return float(cal.get("z", 1.0)), float(cal.get("y", 0.3788)), float(cal.get("x", 0.3788))
 
 
-def recorte(muestra_id: str, codigo: str, ancho_panel: int = 420) -> bytes:
-    """PNG de dos paneles: GFAP sola y DAPI + GFAP con el contorno del núcleo. Proyección máxima de los planos del núcleo ± 3 µm.
-
-    No dibuja la cáscara ni muestra la intensidad medida: quien revisa decide mirando la célula, no la regla del método.
-    """
-    cache = carpeta(muestra_id) / "recortes" / f"{codigo}.png"
-    if cache.exists():
-        return cache.read_bytes()
+def _fila(muestra_id: str, codigo: str) -> pd.Series:
     m = leer_muestra(muestra_id).set_index("codigo")
     if codigo not in m.index:
         raise KeyError(codigo)
-    f = m.loc[codigo]
+    return m.loc[codigo]
+
+
+def recorte(muestra_id: str, codigo: str, ancho_panel: int = 380) -> bytes:
+    """PNG de tres paneles sobre la misma ventana de 60 µm, centrada en el núcleo.
+
+    1. GFAP sola, proyección máxima de los planos del núcleo ± 3 µm, con marcas que señalan el núcleo.
+    2. DAPI + GFAP de esos planos, con el contorno del núcleo.
+    3. Lo que se midió: la proyección 2D de GFAP que usa el Sholl, el esqueleto de esta célula (amarillo), el contorno del
+       núcleo (cian) y los círculos de Sholl cada 5 µm hasta el radio máximo.
+
+    No dibuja la cáscara ni muestra la intensidad medida: quien revisa decide mirando la célula, no la regla de selección.
+    """
+    cache = carpeta(muestra_id) / "recortes" / f"v{VERSION_RECORTE}" / f"{codigo}.png"
+    if cache.exists():
+        return cache.read_bytes()
+    f = _fila(muestra_id, codigo)
     stem = str(f.preparado)
+    etiqueta = int(f.label)
+    proc = rutas.procesados() / stem
     vol = vistas.volumen(imagenes.buscar(stem).ruta)
     cal = parametros.oficiales()
     dapi, gfap = int(cal.get("DAPI_CHANNEL_INDEX", 0)), int(cal.get("GFAP_CHANNEL_INDEX", 1))
     dz, dy, dx = _escala(stem)
-    final = tifffile.imread(rutas.procesados() / stem / "04_final_astrocytes_mask.tif")
-    nucleo = final == int(f.label)
+    final = tifffile.imread(proc / "04_final_astrocytes_mask.tif")
+    nucleo = final == etiqueta
     if not nucleo.any():
-        raise ValueError(f"La etiqueta {f.label} no está en la máscara final de {stem}")
+        raise ValueError(f"La etiqueta {etiqueta} no está en la máscara final de {stem}")
     zs = np.flatnonzero(nucleo.any(axis=(1, 2)))
     mz = int(round(MARGEN_Z_UM / dz))
     z0, z1 = max(0, zs.min() - mz), min(vol.shape[0], zs.max() + mz + 1)
@@ -217,29 +229,82 @@ def recorte(muestra_id: str, codigo: str, ancho_panel: int = 420) -> bytes:
     n2 = nucleo[:, y0:y1, x0:x1].any(axis=0)
     borde = ndi.binary_dilation(find_boundaries(n2, mode="outer"), iterations=1)
     solo = np.stack([g, g, g], axis=-1)
-    mezcla = np.clip(np.stack([g * 0.15 + d * 0.0, g, d], axis=-1), 0, 1)
+    mezcla = np.clip(np.stack([g * 0.15, g, d], axis=-1), 0, 1)
     mezcla[borde] = (1.0, 0.85, 0.0)
+    # Panel 3: la proyección y el esqueleto que se midieron (archivos de la corrida oficial).
+    medido = np.zeros_like(solo)
+    esq_ruta, proy_ruta = proc / "05_skeleton_labels_2d.tif", proc / "gfap_projection_2d.tif"
+    hay_medida = esq_ruta.exists() and proy_ruta.exists()
+    if hay_medida:
+        p2 = vistas.gris(tifffile.imread(proy_ruta)[y0:y1, x0:x1])
+        medido = np.stack([p2, p2, p2], axis=-1) * 0.8
+        esq = tifffile.imread(esq_ruta)[y0:y1, x0:x1] == etiqueta
+        medido[ndi.binary_dilation(esq, iterations=1)] = (1.0, 0.85, 0.0)
+        medido[borde] = (0.0, 0.85, 1.0)
     paneles = []
-    for rgb in (solo, mezcla):
-        im = Image.fromarray((rgb * 255).astype(np.uint8))
+    for rgb in (solo, mezcla, medido):
+        im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
         um_px = dx * im.width / ancho_panel
         im = im.resize((ancho_panel, int(im.height * ancho_panel / im.width)), Image.LANCZOS)
         paneles.append(vistas.barra_escala(im, um_px))
-    # Marcas en el panel de GFAP sola, fuera del núcleo, para saber cuál mirar sin tapar la señal.
     k = ancho_panel / (x1 - x0)
     px, py = (cx - x0) * k, (cy - y0) * k
+    # Marcas en el panel de GFAP sola, fuera del núcleo, para saber cuál mirar sin tapar la señal.
     dib = ImageDraw.Draw(paneles[0])
     for ax, ay, bx, by in ((px - 34, py, px - 20, py), (px + 20, py, px + 34, py), (px, py - 34, px, py - 20), (px, py + 20, px, py + 34)):
         dib.line([(ax, ay), (bx, by)], fill=(255, 200, 0), width=3)
+    dib = ImageDraw.Draw(paneles[2])
+    if hay_medida:
+        centro = _centro_sholl(proc, etiqueta)
+        sy, sx = ((centro[0] - y0) * k, (centro[1] - x0) * k) if centro else (py, px)
+        rmax = float(cal.get("SHOLL_MAX_RADIUS_UM", 25.0))
+        for r_um in np.arange(5.0, rmax + 1e-6, 5.0):
+            r = r_um / dx * k
+            dib.ellipse([sx - r, sy - r, sx + r, sy + r], outline=(255, 90, 200), width=1)
+    else:
+        dib.text((10, 10), "Sin esqueleto en la corrida", fill=(255, 255, 255), font=vistas._fuente(14))
     alto = max(p.height for p in paneles)
-    lienzo = Image.new("RGB", (ancho_panel * 2 + 8, alto), (0, 0, 0))
-    lienzo.paste(paneles[0], (0, 0))
-    lienzo.paste(paneles[1], (ancho_panel + 8, 0))
+    lienzo = Image.new("RGB", (ancho_panel * 3 + 16, alto), (0, 0, 0))
+    for i, p in enumerate(paneles):
+        lienzo.paste(p, (i * (ancho_panel + 8), 0))
     buf = io.BytesIO()
     lienzo.save(buf, format="PNG", optimize=True)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_bytes(buf.getvalue())
     return buf.getvalue()
+
+
+def _centro_sholl(proc: Path, etiqueta: int) -> tuple[float, float] | None:
+    """Centro (y, x) en píxeles que usó el Sholl de esa célula, de ``sholl_rings.json``."""
+    ruta = proc / "sholl_rings.json"
+    if not ruta.exists():
+        return None
+    a = json.loads(ruta.read_text()).get(str(etiqueta))
+    return (float(a["center_y_px"]), float(a["center_x_px"])) if a else None
+
+
+def sholl(muestra_id: str, codigo: str) -> dict:
+    """Curva de Sholl y resumen de la célula de ese código. Sin grupo ni animal: se puede mostrar a quien revisa."""
+    f = _fila(muestra_id, codigo)
+    proc = rutas.procesados() / str(f.preparado)
+    etiqueta = int(f.label)
+    curva: list[dict] = []
+    resumen: dict = {}
+    if (proc / "sholl_2d.csv").exists():
+        c = pd.read_csv(proc / "sholl_2d.csv")
+        c = c[c.label == etiqueta].sort_values("radius_um")
+        curva = [{"r": float(r), "n": float(n)} for r, n in zip(c.radius_um, c.intersections)]
+    if (proc / "sholl_summary.csv").exists():
+        s = pd.read_csv(proc / "sholl_summary.csv")
+        s = s[s.label == etiqueta]
+        if not s.empty:
+            resumen.update({"radio_critico_um": float(s.critical_radius_um.iloc[0]), "maximo": float(s.peak_intersections.iloc[0]), "auc": float(s.auc.iloc[0])})
+    if (proc / "skeletons" / "summary.csv").exists():
+        e = pd.read_csv(proc / "skeletons" / "summary.csv")
+        e = e[e.label == etiqueta]
+        if not e.empty:
+            resumen.update({"longitud_um": float(e.skeleton_length_um.iloc[0]), "ramas": int(e.n_branches.iloc[0]), "extremos": int(e.n_endpoints.iloc[0])})
+    return {"codigo": codigo, "curva": curva, "resumen": resumen}
 
 
 # ----------------------------------------------------------------------------------------------------------------

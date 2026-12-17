@@ -56,9 +56,15 @@ de regiones y preparados en las dos condiciones (de 4 a 8 preparados por animal)
 - **Al azar y estratificada por animal**, en proporción a los astrocitos finales de cada uno, con una semilla que queda guardada
   (`procedencia.json`). Así la muestra tiene la misma composición que lo que se midió.
 - **A ciegas**: cada célula lleva un código (`V0001`…) en un orden al azar; la app no muestra grupo, animal ni preparado.
-- **Lo que ve quien revisa**: la proyección máxima de los planos del núcleo ± 3 µm, en dos paneles (GFAP sola, y DAPI + GFAP
-  con el contorno del núcleo). No se dibuja la cáscara ni se muestra la intensidad medida: se decide mirando la célula, no la
-  regla del método.
+- **Lo que ve quien revisa**: tres paneles de 60 µm centrados en el núcleo, y la curva de Sholl de la célula.
+  1. GFAP sola, proyección máxima de los planos del núcleo ± 3 µm, con marcas que señalan el núcleo.
+  2. DAPI + GFAP de los mismos planos, con el contorno del núcleo.
+  3. Lo que se midió: la proyección 2D de GFAP que usa el Sholl, el esqueleto de esa célula y los círculos de Sholl cada
+     5 µm. Al lado, la curva de Sholl y las medidas del esqueleto.
+
+  La decisión es si la célula es un astrocito; ver su esqueleto y su Sholl permite además notar si lo medido pertenece a
+  otra célula, y anotarlo. No se dibuja la cáscara ni se muestra la intensidad medida: se decide mirando la célula, no la
+  regla de selección. Nada de lo que se muestra dice el grupo ni el animal.
 - **Dos revisores** (recomendado): revisan los mismos códigos por separado; se informa el acuerdo y el kappa de Cohen. La
   decisión final es la unánime; si discrepan, la célula cuenta como *no se puede decidir*.
 - **Tamaño**: la app sugiere cuántas células revisar para un intervalo de ± 5, 3 o 2 puntos con una precisión esperada de 0,9.
@@ -72,7 +78,7 @@ del borde). Es descriptiva: muestra si la regla elige en proporciones parecidas 
 > La selección de astrocitos se validó por inspección visual a ciegas. De los N astrocitos analizados se extrajo una muestra
 > aleatoria de n células, estratificada por animal en proporción a su número de células (semilla fija). Cada célula se
 > presentó con un código, sin grupo ni animal, como la proyección máxima de los planos del núcleo ± 3 µm (GFAP y DAPI + GFAP
-> con el contorno nuclear), y [dos revisores] la clasificaron de forma independiente como astrocito, no astrocito o
+> con el contorno nuclear) junto con su esqueleto y su curva de Sholl, y [dos revisores] la clasificaron de forma independiente como astrocito, no astrocito o
 > indeterminada. Se estimó la precisión (valor predictivo positivo) de la selección como la proporción de astrocitos entre las
 > células clasificadas, con intervalos de confianza exactos de Clopper-Pearson, en total, por grupo y por animal; la diferencia
 > entre grupos se estimó con el intervalo de Newcombe. Como el objetivo del método es seleccionar con alta precisión
