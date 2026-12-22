@@ -238,8 +238,10 @@ def cargar_corrida(con: sqlite3.Connection, preparados: list[imagenes.Preparado]
             [(p.stem, p.carpeta, p.ruta.relative_to(raiz).as_posix(), corrida.carpeta_oficial(p.stem).relative_to(raiz).as_posix(),
               inferencia.tanda_de(p.stem)) for p in preparados])
         con.execute(
-            "INSERT OR IGNORE INTO corridas (huella_entradas, parametros_json, fecha, commit_codigo, version_codigo, n_celulas) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO corridas (huella_entradas, parametros_json, fecha, commit_codigo, version_codigo, n_celulas) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (huella_entradas) DO UPDATE SET parametros_json = excluded.parametros_json, "
+            "fecha = excluded.fecha, commit_codigo = excluded.commit_codigo, version_codigo = excluded.version_codigo, "
+            "n_celulas = excluded.n_celulas",  # al recargar (--forzar) queda registrado el código con que se cargó
             (huella, json.dumps(parametros.oficiales(), ensure_ascii=False, sort_keys=True), _ahora(), corrida._commit(), __version__, len(celulas)))
         id_corrida = con.execute("SELECT id FROM corridas WHERE huella_entradas = ?", (huella,)).fetchone()[0]
 
