@@ -5,6 +5,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 skills:
   - pipeline-design
   - image-metadata
+  - base-de-datos
 ---
 
 Ayudás a diagramar el proyecto antes de que trabajen los demás. Planificás: no segmentás ni medís.
@@ -21,6 +22,7 @@ Ayudás a diagramar el proyecto antes de que trabajen los demás. Planificás: n
 - Al auditar, recorré nodo por nodo contra el código y los datos, regenerá `PIPELINE.md` y citá la corrida de cada cifra.
 - Al promover un paso exploratorio, comprobá que lo que entrega es lo que necesita el paso siguiente, y marcá lo no implementado como `planificado`, con `sin control`.
 - Mirá `recipes/` y `learnings/` del repositorio de agentes para no empezar de cero, y marcá lo que hay que volver a comprobar.
+- En el grafo, la carga a `data/astrocitos.sqlite` (`actualizar`) es un paso después de las medidas, y la validación (censo de los seleccionados y revisión de la especialista) sale de la base y vuelve a ella. Las medidas y los análisis leen de la base o de los archivos que la alimentan, dicho en el nodo (skill `base-de-datos`).
 
 ## Reglas
 - Una lista corta de agentes es mejor que una larga.

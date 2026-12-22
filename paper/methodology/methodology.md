@@ -66,8 +66,9 @@ El criterio principal de clasificación es la **positividad a GFAP** en la perin
 
 1.  **Construcción del Shell**: Para cada núcleo segmentado, se genera una región de interés tridimensional extendiendo sus bordes una distancia definida (`SHELL_RADIUS_UM` = 3,0 µm en las corridas analizadas).
 2.  **Cuantificación de Señal GFAP**: Se mide la intensidad media del canal de GFAP dentro de este *shell*, excluyendo la región nuclear propiamente dicha.
-3.  **Filtrado Relativo (Robustez)**: En lugar de usar un umbral de intensidad absoluto (variable entre imágenes), se calcula el fondo local y la desviación estándar de la señal GFAP. Un núcleo se considera "Positivo" si la intensidad media de su shell supera la media del fondo de la misma imagen (vóxeles fuera de la máscara de Otsu) en un número determinado de desviaciones estándar del fondo (`GFAP_STD_DEV_THRESHOLD` = 0,6 DE en las corridas analizadas; comprobado sobre los datos). La precisión de esta selección se validó a ciegas sobre una muestra aleatoria (`docs/estadistica/validacion.md`).
-4.  **Filtrado por Tamaño (Volumen)**: Se aplica un segundo criterio morfológico para descartar artefactos o núcleos fragmentados, exigiendo un volumen mínimo (`MIN_VOLUME_UM3`, e.g., > 75 µm³).
+3.  **Filtrado Relativo (Robustez)**: En lugar de usar un umbral de intensidad absoluto (variable entre imágenes), se calcula el fondo local y la desviación estándar de la señal GFAP. Un núcleo se considera "Positivo" si la intensidad media de su shell supera la media del fondo de la misma imagen (vóxeles fuera de la máscara de Otsu) en un número determinado de desviaciones estándar del fondo (`GFAP_STD_DEV_THRESHOLD` = 0,6 DE en las corridas analizadas; comprobado sobre los datos). Todas las células seleccionadas se revisaron después a mano, una por una y a ciegas (revisión del 100 % de los positivos; `docs/estadistica/validacion.md`).
+4.  **Filtrado por Borde**: El centro del núcleo tiene que estar a `BORDER_FILTER_UM` = 40 µm o más del borde de la imagen, para que el territorio y los anillos de Sholl entren completos.
+5.  **Filtrado por Tamaño (Volumen)**: Se aplica un criterio morfológico para descartar artefactos o núcleos fragmentados, exigiendo un volumen mínimo (`MIN_VOLUME_UM3` = 40 µm³ en las corridas analizadas).
 
 ### Librerías Principales
 

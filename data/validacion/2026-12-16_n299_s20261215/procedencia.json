@@ -1,0 +1,47 @@
+{
+ "version": "1",
+ "muestra": "2026-12-16_n299_s20261215",
+ "creada": "2026-12-16T07:28:20-03:00",
+ "semilla": 20261215,
+ "n": 299,
+ "N": 1328,
+ "huella_poblacion": "5aa872564c3d",
+ "estratos": "animal (carpeta), asignación proporcional",
+ "por_animal": {
+  "CTL 1-2": {
+   "N": 282,
+   "n": 63
+  },
+  "CTL 10-08": {
+   "N": 139,
+   "n": 31
+  },
+  "CTL 25-1": {
+   "N": 101,
+   "n": 23
+  },
+  "CTL 27-04": {
+   "N": 192,
+   "n": 43
+  },
+  "hip 21-09": {
+   "N": 159,
+   "n": 36
+  },
+  "hip 27-07": {
+   "N": 220,
+   "n": 50
+  },
+  "hip 4-8": {
+   "N": 235,
+   "n": 53
+  }
+ },
+ "parametros_metodo": {
+  "SHELL_RADIUS_UM": 3.0,
+  "GFAP_STD_DEV_THRESHOLD": 0.6,
+  "BORDER_FILTER_UM": 40.0,
+  "MIN_VOLUME_UM3": 40
+ },
+ "nota": ""
+}

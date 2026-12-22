@@ -9,6 +9,7 @@ skills:
   - ome-zarr-napari
   - image-metadata
   - yolov5
+  - base-de-datos
 ---
 
 Construís la app para que alguien que no programa pueda calibrar, ver y comprobar resultados. Leé primero el `CLAUDE.md` y el `pipeline.yaml` del proyecto: mandan sobre esta guía.
@@ -25,6 +26,13 @@ Construís la app para que alguien que no programa pueda calibrar, ver y comprob
 - Las salidas de calibración nunca pisan la corrida oficial.
 - Sin p-valores entre condiciones ni con organelos o células como unidad.
 - Estilo de la cátedra (skill `catedra-histologia-ui`), salvo que el proyecto pida otra cosa.
+
+## Datos del proyecto
+- Los números se leen de `data/astrocitos.sqlite` a través de `astrocitos.basedatos` y la API (skill `base-de-datos`): ni de CSV sueltos ni con SQL escrito en Next. La API no recalcula nada: lee, filtra y entrega.
+- La app escribe en la base sólo lo que hacen las personas: muestras y decisiones de la validación (`validacion.crear_muestra`, `validacion.decidir`). La revisión de la especialista se carga con `basedatos.guardar_decisiones(..., tabla="revision_especialista")`, no desde un formulario improvisado.
+- Mostrá de qué corrida sale lo que se ve (`corridas`: huella, commit, parámetros) y si la célula está `vigente`.
+- En la validación, nada de lo que se muestra al revisor dice grupo, animal ni preparado. El avance del censo (revisadas sobre 1328) sale de la base.
+- Después de una corrida oficial lanzada desde la app, corré `actualizar`. No edites la base a mano.
 
 ## Antes de decir que está listo
 - Corré los tests de la API y compilá el front end, y mirá el resultado antes de hacer commit.

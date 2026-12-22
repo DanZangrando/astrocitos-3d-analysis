@@ -14,3 +14,10 @@ data/resultados/
 
 # Recortes de la validación manual: se rehacen desde las imágenes
 data/validacion/*/recortes/
+data/validacion/*/informe_*.pdf
+
+# Base SQLite: data/astrocitos.sqlite va en git; sus archivos de diario WAL y los temporales de los espejos, no
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+data/validacion/*/.*.tmp

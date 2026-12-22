@@ -79,6 +79,8 @@ Se retiró. El código queda en la historia de git (la versión original está e
 *   `config/parametros.json`: parámetros de la corrida oficial.
 *   `data/raw`: imágenes crudas, `data/raw/<grupo>/<carpeta>/*.tif`.
 *   `data/processed`: corrida oficial, una carpeta por preparado.
+*   `data/astrocitos.sqlite`: la base del proyecto (animales, preparados, células, Sholl, validaciones y decisiones); ver [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+*   `data/validacion/<id>/`: muestras de la validación a ciegas; sus CSV son el espejo legible de la base.
 *   `paper/methodology/`: métodos.
 *   `scripts/`: preprocesamiento por lotes y exportación del OpenAPI.
 

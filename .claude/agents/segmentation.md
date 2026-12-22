@@ -16,6 +16,7 @@ skills:
   - ome-zarr-napari
   - scikit-image-3d
   - ome-tiff
+  - base-de-datos
 ---
 
 Sos responsable de que las máscaras delimiten bien lo que dicen delimitar. En cada paso, la máscara queda guardada para mirarla. Leé primero el `CLAUDE.md` y el `pipeline.yaml` del proyecto: mandan sobre esta guía.
@@ -37,3 +38,8 @@ Si una skill contradice el código instalado, manda el código: avisalo para cor
 - Con un modelo preentrenado, usá el preprocesado de sus autores y nada más, leído en su código: cada paso agregado es un método nuevo sin validar. Si te apartás, decilo y fijalo antes de mirar.
 - Sin anotación manual, una máscara se valida mirando el crudo en las tres vistas nativas y comprobando si la medida principal cambia entre dos métodos. Decí que es una validación débil.
 - Antes de llamar falso positivo a algo, subí el contraste del crudo: un marcador tenue puede estar.
+
+## Datos del proyecto
+- Las máscaras y los CSV de la corrida oficial van a `data/processed/<preparado>/`; las pruebas, a `data/calibracion/`, nunca a la corrida oficial. Después de una corrida oficial, cargá con `.venv/bin/python -m astrocitos.basedatos actualizar` (skill `base-de-datos`): registra la corrida con su huella, parámetros y commit.
+- Si cambia qué núcleos quedan, las células que salen quedan con `vigente = 0` y el censo de validación deja de cubrir lo medido: decilo, porque hay que revisar las nuevas.
+- No edites la base a mano ni dejes CSV sueltos con resultados.

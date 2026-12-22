@@ -15,11 +15,11 @@ from typing import Literal
 import pandas as pd
 import yaml
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from astrocitos import celulas, corrida, estados, imagenes, inferencia, parametros, resumen, rutas, trabajo, validacion, visor, vistas
+from astrocitos import celulas, corrida, estados, imagenes, inferencia, informe_validacion, parametros, resumen, rutas, trabajo, validacion, visor, vistas
 from astrocitos.segmentacion import cellpose_disponible
 
 from . import modelos as m
@@ -356,6 +356,7 @@ class PedidoMuestra(BaseModel):
     n: int
     semilla: int
     nota: str = ""
+    importar: bool = False  # copiar las decisiones ya tomadas sobre las mismas células en otras muestras
 
 
 class PedidoDecision(BaseModel):
@@ -386,7 +387,7 @@ def validacion_muestras():
 def validacion_crear(pedido: PedidoMuestra):
     """Sortea una muestra nueva de astrocitos finales, estratificada por animal, con códigos ciegos."""
     try:
-        return validacion.crear_muestra(pedido.n, pedido.semilla, pedido.nota)
+        return validacion.crear_muestra(pedido.n, pedido.semilla, pedido.nota, pedido.importar)
     except (ValueError, FileExistsError) as err:
         raise HTTPException(422, str(err)) from None
 
@@ -442,6 +443,20 @@ def validacion_csv(muestra_id: str):
     t = m.merge(d, on="codigo", how="left")
     return Response(t.to_csv(index=False), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="validacion_{muestra_id}.csv"'})
+
+
+
+@app.get("/api/validacion/{muestra_id}/informe.pdf")
+def validacion_informe(muestra_id: str, revisor: str | None = None):
+    """PDF para la especialista: resumen, decisión por código y la imagen de cada célula. Sin grupo ni animal por célula.
+
+    Con todas las células puede tardar: usa las imágenes ya generadas al revisar y genera las que falten.
+    """
+    try:
+        ruta = informe_validacion.generar(_muestra(muestra_id), revisor or None)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from None
+    return FileResponse(ruta, media_type="application/pdf", filename=f"validacion_{muestra_id}{'_' + revisor if revisor else ''}.pdf")
 
 
 DOCUMENTOS = {"metodos": ("docs", "estadistica", "metodos.md"), "validacion": ("docs", "estadistica", "validacion.md")}

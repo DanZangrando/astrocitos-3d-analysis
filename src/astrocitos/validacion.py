@@ -27,14 +27,23 @@ Diseño de la muestra
 Intervalos: Clopper-Pearson exacto para cada proporción (conservador; además la muestra es una fracción de la población, lo
 que lo vuelve más conservador), y Newcombe (score híbrido) para la diferencia de precisión entre grupos. Las proporciones por
 animal se muestran para ver si algún animal se aparta; la comparación entre grupos es descriptiva.
+
+Dónde se guarda
+---------------
+La fuente de verdad es la base ``data/astrocitos.sqlite`` (``basedatos``): tablas ``validaciones``, ``validacion_celulas`` y
+``decisiones``. En ``data/validacion/<id>/`` quedan ``muestra.csv``, ``decisiones.csv`` (todo el historial, reescrito en cada
+decisión) y ``procedencia.json`` como espejo legible en git. Si un espejo cambió por fuera de la base, se incorpora en la
+próxima lectura: las decisiones se suman sin duplicar y nunca se borran.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
 import math
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -46,7 +55,7 @@ from scipy import ndimage as ndi
 from scipy import stats
 from skimage.segmentation import find_boundaries
 
-from . import imagenes, inferencia, parametros, rutas, vistas
+from . import basedatos, imagenes, inferencia, parametros, rutas, vistas
 
 VERSION = "1"
 DECISIONES = ("astrocito", "no_astrocito", "no_se")
@@ -54,6 +63,7 @@ COLUMNAS_MUESTRA = ["codigo", "orden", "grupo", "carpeta", "preparado", "label",
 VERSION_RECORTE = 2  # cambia al cambiar lo que dibuja el recorte (invalida la caché)
 VENTANA_UM = 60.0  # lado del recorte para revisar
 MARGEN_Z_UM = 3.0  # planos por encima y por debajo del núcleo en la proyección del recorte
+_CERROJO = threading.RLock()  # una escritura a la vez sobre la base y los espejos, dentro de este proceso
 
 
 def raiz() -> Path:
@@ -100,9 +110,29 @@ def tamano_muestra(N: int, precision_esperada: float = 0.9, semiancho: float = 0
     return int(min(N, math.ceil(n0 / (1 + (n0 - 1) / N))))
 
 
-def crear_muestra(n: int, semilla: int, nota: str = "") -> dict:
-    """Sortea la muestra, la guarda en ``data/validacion/<id>/`` y devuelve su resumen. No pisa una muestra existente."""
+def _bd() -> Path:
+    """La base del proyecto, al lado de ``data/validacion`` (``data/astrocitos.sqlite``)."""
+    return raiz().parent / "astrocitos.sqlite"
+
+
+@contextlib.contextmanager
+def _con(muestra_id: str | None = None):
+    """Conexión a la base; con ``muestra_id``, antes incorpora lo que sus espejos tengan de nuevo (otra copia de la app, git)."""
+    with basedatos.abrir(_bd()) as con:
+        if muestra_id is not None and carpeta(muestra_id).exists():
+            basedatos.importar_validacion(con, carpeta(muestra_id))
+        yield con
+
+
+def crear_muestra(n: int, semilla: int, nota: str = "", importar: bool = False) -> dict:
+    """Sortea la muestra, la guarda en la base y en ``data/validacion/<id>/`` y devuelve su resumen. No pisa una muestra existente.
+
+    Con ``n`` igual a la población es un censo: todas las células, en un orden al azar y con códigos ciegos. Con ``importar``,
+    las decisiones ya tomadas sobre las mismas células en otras muestras se copian a esta (mismo revisor, última decisión).
+    """
     pob = poblacion()
+    if not 1 <= n <= len(pob):
+        raise ValueError(f"El tamaño tiene que estar entre 1 y {len(pob)}")
     tam = pob.groupby("carpeta").size()
     cuantos = asignacion_proporcional(tam, n)
     rng = np.random.default_rng(semilla)
@@ -113,50 +143,111 @@ def crear_muestra(n: int, semilla: int, nota: str = "") -> dict:
     m = pd.concat(partes).sample(frac=1, random_state=rng.integers(2**31)).reset_index(drop=True)
     m.insert(0, "orden", range(1, len(m) + 1))
     m.insert(0, "codigo", [f"V{i:04d}" for i in range(1, len(m) + 1)])
-    mid = f"{datetime.now():%Y-%m-%d}_n{n}_s{semilla}"
+    censo = n == len(pob)
+    mid = f"{datetime.now():%Y-%m-%d}_{'todas' if censo else f'n{n}'}_s{semilla}"
     destino = carpeta(mid)
     if destino.exists():
         raise FileExistsError(f"Ya existe la muestra {mid}")
-    destino.mkdir(parents=True)
-    m[COLUMNAS_MUESTRA].to_csv(destino / "muestra.csv", index=False)
-    pd.DataFrame(columns=["codigo", "revisor", "decision", "comentario", "fecha"]).to_csv(destino / "decisiones.csv", index=False)
     prov = {
         "version": VERSION, "muestra": mid, "creada": datetime.now().astimezone().isoformat(timespec="seconds"), "semilla": semilla,
         "n": n, "N": len(pob), "huella_poblacion": huella(pob), "estratos": "animal (carpeta), asignación proporcional",
         "por_animal": {str(a): {"N": int(tam[a]), "n": int(cuantos[a])} for a in tam.index},
         "parametros_metodo": {k: parametros.oficiales().get(k) for k in ("SHELL_RADIUS_UM", "GFAP_STD_DEV_THRESHOLD", "BORDER_FILTER_UM", "MIN_VOLUME_UM3")},
-        "nota": nota,
+        "nota": nota, "censo": censo,
     }
-    (destino / "procedencia.json").write_text(json.dumps(prov, indent=1, ensure_ascii=False))
+    with _CERROJO, _con() as con:
+        if con.execute("SELECT 1 FROM validaciones WHERE id = ?", (mid,)).fetchone():
+            # La carpeta no está pero la base sí: si ya hay decisiones no se pisan; si no, se reemplaza la muestra vacía.
+            if con.execute("SELECT COUNT(*) FROM decisiones WHERE validacion = ?", (mid,)).fetchone()[0]:
+                raise FileExistsError(f"La muestra {mid} ya está en la base con decisiones")
+            with con:
+                con.execute("DELETE FROM validacion_celulas WHERE validacion = ?", (mid,))
+                con.execute("DELETE FROM espejos WHERE ruta LIKE ?", (f"validacion/{mid}/%",))
+        with con:
+            basedatos.guardar_validacion(con, prov)
+            basedatos.guardar_muestra(con, mid, m)
+        basedatos.exportar_validacion(con, destino)
+    if importar:
+        prov["importadas"] = importar_decisiones(mid)
+        with _CERROJO, _con() as con:
+            with con:
+                basedatos.guardar_validacion(con, prov)
+            basedatos.exportar_validacion(con, destino)
     return prov
+
+
+def importar_decisiones(destino_id: str) -> int:
+    """Copia a ``destino_id`` las decisiones de las otras muestras sobre las mismas células (preparado y etiqueta).
+
+    Por revisor y célula vale la última decisión, por fecha. El comentario dice de qué muestra vino. Las que ese revisor ya
+    tomó en ``destino_id`` no se tocan. Devuelve cuántas copió.
+    """
+    dest = leer_muestra(destino_id)[["codigo", "preparado", "label"]]
+    previas = []
+    for otra in listar():
+        if otra["muestra"] == destino_id:
+            continue
+        d = leer_decisiones(otra["muestra"])
+        if d.empty:
+            continue
+        m = leer_muestra(otra["muestra"])[["codigo", "preparado", "label"]]
+        d = d.merge(m, on="codigo").drop(columns="codigo")
+        d["comentario"] = [f"importada de {otra['muestra']}" + (f"; {c}" if c else "") for c in d.comentario]
+        previas.append(d)
+    if not previas:
+        return 0
+    d = pd.concat(previas).sort_values("fecha", na_position="first").drop_duplicates(["preparado", "label", "revisor"], keep="last")
+    d = d.merge(dest, on=["preparado", "label"])
+    hechas = leer_decisiones(destino_id)[["codigo", "revisor"]]
+    d = d.merge(hechas, on=["codigo", "revisor"], how="left", indicator=True).query("_merge == 'left_only'")
+    if d.empty:
+        return 0
+    with _CERROJO, _con(destino_id) as con:
+        with con:
+            k = basedatos.guardar_decisiones(con, destino_id, d[basedatos.COLUMNAS_DECISION])
+        basedatos.exportar_decisiones(con, carpeta(destino_id))
+    return int(k)
+
+
+def _procedencia(con, muestra_id: str) -> dict | None:
+    fila = con.execute("SELECT procedencia_json FROM validaciones WHERE id = ?", (muestra_id,)).fetchone()
+    return json.loads(fila[0]) if fila else None
 
 
 def listar() -> list[dict]:
     if not raiz().exists():
         return []
     salida = []
-    for d in sorted(raiz().iterdir()):
-        if (d / "procedencia.json").exists():
-            prov = json.loads((d / "procedencia.json").read_text())
-            dec = leer_decisiones(d.name)
-            salida.append({**prov, "revisadas": int(dec.codigo.nunique()), "revisores": sorted(dec.revisor.dropna().unique().tolist())})
+    with _con() as con:
+        for d in sorted(raiz().iterdir()):
+            if (d / "procedencia.json").exists():
+                basedatos.importar_validacion(con, d)
+                prov = _procedencia(con, d.name)
+                dec = _ultimas(basedatos.leer_decisiones(con, d.name))
+                salida.append({**prov, "revisadas": int(dec.codigo.nunique()), "revisores": sorted(dec.revisor.dropna().unique().tolist())})
     return salida
 
 
 def leer_muestra(muestra_id: str) -> pd.DataFrame:
-    return pd.read_csv(carpeta(muestra_id) / "muestra.csv", dtype={"codigo": str, "carpeta": str, "preparado": str})
+    with _con(muestra_id) as con:
+        m = basedatos.leer_muestra(con, muestra_id)
+    if m.empty and not (carpeta(muestra_id) / "muestra.csv").exists():
+        raise FileNotFoundError(carpeta(muestra_id) / "muestra.csv")
+    return m
+
+
+def _ultimas(d: pd.DataFrame) -> pd.DataFrame:
+    # La última decisión de cada revisor sobre cada código es la que vale (se puede corregir).
+    return d.fillna({"comentario": ""}).drop_duplicates(["codigo", "revisor"], keep="last").reset_index(drop=True)
 
 
 def leer_decisiones(muestra_id: str) -> pd.DataFrame:
-    ruta = carpeta(muestra_id) / "decisiones.csv"
-    if not ruta.exists():
-        return pd.DataFrame(columns=["codigo", "revisor", "decision", "comentario", "fecha"])
-    d = pd.read_csv(ruta, dtype=str).fillna({"comentario": ""})
-    # La última decisión de cada revisor sobre cada código es la que vale (se puede corregir).
-    return d.drop_duplicates(["codigo", "revisor"], keep="last").reset_index(drop=True)
+    with _con(muestra_id) as con:
+        return _ultimas(basedatos.leer_decisiones(con, muestra_id))
 
 
 def decidir(muestra_id: str, codigo: str, revisor: str, decision: str, comentario: str = "") -> None:
+    """Guarda la decisión en la base y reescribe el espejo ``decisiones.csv`` (con todo el historial)."""
     if decision not in DECISIONES:
         raise ValueError(f"Decisión inválida: {decision!r}")
     revisor = revisor.strip()
@@ -165,7 +256,10 @@ def decidir(muestra_id: str, codigo: str, revisor: str, decision: str, comentari
     if codigo not in set(leer_muestra(muestra_id).codigo):
         raise KeyError(codigo)
     fila = pd.DataFrame([{"codigo": codigo, "revisor": revisor, "decision": decision, "comentario": comentario.strip(), "fecha": datetime.now().astimezone().isoformat(timespec="seconds")}])
-    fila.to_csv(carpeta(muestra_id) / "decisiones.csv", mode="a", header=False, index=False)
+    with _CERROJO, _con(muestra_id) as con:
+        with con:
+            basedatos.guardar_decisiones(con, muestra_id, fila)
+        basedatos.exportar_decisiones(con, carpeta(muestra_id))
 
 
 def siguiente(muestra_id: str, revisor: str) -> dict:
@@ -383,10 +477,14 @@ def tasa_seleccion() -> pd.DataFrame:
     return a
 
 
-def resultados(muestra_id: str) -> dict:
+def resultados(muestra_id: str, revisor: str | None = None) -> dict:
+    """Estimaciones con la decisión final (unánime) de quienes revisaron, o sólo con las de ``revisor``."""
     m = leer_muestra(muestra_id)
-    prov = json.loads((carpeta(muestra_id) / "procedencia.json").read_text())
+    with _con(muestra_id) as con:
+        prov = _procedencia(con, muestra_id)
     dec = leer_decisiones(muestra_id)
+    if revisor:
+        dec = dec[dec.revisor == revisor].reset_index(drop=True)
     revisores = sorted(dec.revisor.unique().tolist())
     acuerdo = []
     for i, r1 in enumerate(revisores):
@@ -400,7 +498,7 @@ def resultados(muestra_id: str) -> dict:
     N = int(prov["N"])
     total = _proporcion(t)
     esperado = None
-    if total["precision"] is not None:
+    if total["precision"] is not None and not prov.get("censo"):  # con todas revisadas se cuentan, no se esperan
         lo, hi = total["ic95"]
         esperado = {"N": N, "falsos": N * (1 - total["precision"]), "ic95": [N * (1 - hi), N * (1 - lo)]}
     grupos = {g: _proporcion(s) for g, s in t.groupby("grupo")}
@@ -415,7 +513,7 @@ def resultados(muestra_id: str) -> dict:
     animales = [{"grupo": g, "carpeta": c, "N": int(prov["por_animal"].get(c, {}).get("N", 0)), **_proporcion(s)} for (g, c), s in t.groupby(["grupo", "carpeta"])]
     return {
         "muestra": prov, "revisores": revisores, "acuerdo": acuerdo, "revisadas": int(len(t)), "total_muestra": int(len(m)),
-        "completa": bool(len(t) == len(m)), "total": total, "falsos_esperados": esperado, "por_grupo": grupos,
+        "completa": bool(len(t) == len(m)), "censo": bool(prov.get("censo", False)), "total": total, "falsos_esperados": esperado, "por_grupo": grupos,
         "diferencia_grupos": dif, "por_animal": animales,
         "tasa_seleccion": tasa_seleccion().to_dict(orient="records"),
         "tamanos_sugeridos": {f"{s:.2f}": tamano_muestra(N, p, s) for p in (0.9,) for s in (0.05, 0.03, 0.02)},

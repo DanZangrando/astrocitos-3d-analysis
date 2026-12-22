@@ -9,7 +9,13 @@ estemos seguros que son astrocitos, elegidas con la **misma regla automática** 
 condiciones, para medir su morfología. Elegirlas a mano (qué campo, qué célula, dónde poner la máscara) introduce el sesgo de
 quien elige; una regla fija con parámetros escritos lo evita, pero hay que mostrar que lo que elige son astrocitos.
 
-Por eso se valida **lo que el método seleccionó**: una muestra al azar de los astrocitos finales, revisada a ciegas.
+Por eso se valida **lo que el método seleccionó**, y se valida **todo**: las 1328 células que el método seleccionó se revisan
+a mano una por una, a ciegas (revisión del 100 % de los positivos, no una muestra; en curso desde el 2026-12-22). El resultado se informa como cuántas
+confirmó la revisión manual y cuántas no. Una especialista (Soledad) revisa después el mismo material en un PDF con la imagen
+y la decisión de cada célula, y anota con el ID las que no comparte.
+
+La herramienta también permite revisar una muestra al azar (más abajo), que fue el plan inicial; se descartó en favor de
+revisar todos los positivos, que no deja incertidumbre de muestreo sobre el conjunto medido.
 
 ## La regla que se valida
 
@@ -22,7 +28,13 @@ candidatos y no candidatos cae en fondo + 0,58 a 0,63 DE, y la media guardada co
 
 El umbral es relativo al fondo de cada imagen, no un valor absoluto: una imagen más brillante u oscura no cambia la regla.
 
-## Qué se estima
+## Qué se informa
+
+Con la revisión del 100 % se **cuentan** las confirmadas, las rechazadas y las indeterminadas, en total, por grupo y por
+animal: describen exactamente el conjunto medido, sin incertidumbre de muestreo ni intervalos. Los intervalos de abajo son
+para el caso de revisar una muestra.
+
+## Qué se estima si se revisa una muestra
 
 Cada célula de la muestra se clasifica a mano como *astrocito*, *no astrocito* o *no se puede decidir*. Con eso:
 
@@ -73,7 +85,18 @@ de regiones y preparados en las dos condiciones (de 4 a 8 preparados por animal)
 La herramienta da además, por animal, la **fracción de núcleos que el método eligió** (astrocitos finales sobre núcleos lejos
 del borde). Es descriptiva: muestra si la regla elige en proporciones parecidas en los dos grupos.
 
-## Texto para métodos (borrador)
+## Texto para métodos (borrador, revisión de todos los positivos)
+
+> Todas las células seleccionadas por el método (N = 1328) se revisaron por inspección visual, una por una y a ciegas respecto
+> del grupo y del animal: cada célula se presentó con un código, como la proyección máxima de los planos del núcleo ± 3 µm
+> (GFAP y DAPI + GFAP con el contorno nuclear) junto con su esqueleto y su curva de Sholl, y se clasificó como astrocito, no
+> astrocito o indeterminada. La revisión confirmó X de las 1328 células (x %); Y se clasificaron como no astrocitos y Z como
+> indeterminadas [, y se excluyeron del análisis morfológico]. Una segunda investigadora, especialista en astrocitos, revisó
+> las mismas imágenes con las decisiones y señaló los desacuerdos. Los núcleos que el método descartó no se revisaron: el
+> objetivo es medir astrocitos identificados con seguridad, no detectar todos los astrocitos de cada campo, por lo que no se
+> estimó la sensibilidad.
+
+## Texto para métodos si se revisa una muestra (alternativa)
 
 > La selección de astrocitos se validó por inspección visual a ciegas. De los N astrocitos analizados se extrajo una muestra
 > aleatoria de n células, estratificada por animal en proporción a su número de células (semilla fija). Cada célula se
@@ -90,9 +113,8 @@ del borde). Es descriptiva: muestra si la regla elige en proporciones parecidas 
 >
 > La selección es automática, con una regla fija aplicada igual en todas las imágenes y condiciones (GFAP en una cáscara
 > perinuclear de 3 µm por encima del fondo de cada imagen), para evitar la selección manual de células. Validamos esa regla
-> revisando a ciegas una muestra aleatoria estratificada de las células seleccionadas: la precisión fue X % (IC 95 % a–b), es
-> decir, una tasa de falsos descubrimientos de Y %, sin diferencias entre control (X₁ %) e hipoxia (X₂ %; diferencia d, IC
-> 95 % c–e). El objetivo del método no es contar astrocitos sino medir la morfología de astrocitos identificados con
+> revisando a ciegas el 100 % de las células seleccionadas (1328): la revisión manual confirmó X % y descartó Y %, con
+> proporciones parecidas en control (X₁ %) e hipoxia (X₂ %), y una especialista revisó las mismas decisiones. El objetivo del método no es contar astrocitos sino medir la morfología de astrocitos identificados con
 > seguridad; los astrocitos que el método no selecciona no se miden y no afectan la comparación, que se hace con el mismo
 > protocolo de muestreo de regiones y preparados en las dos condiciones y con la misma regla en todas las imágenes.
 

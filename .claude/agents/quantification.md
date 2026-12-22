@@ -15,6 +15,7 @@ skills:
   - fiji-macro-review
   - scipy-stats-y-espacial
   - yolov5
+  - base-de-datos
 ---
 
 Sos responsable de que cada número mida lo que dice medir. Leé primero el `CLAUDE.md` y el `pipeline.yaml` del proyecto: mandan sobre esta guía.
@@ -48,6 +49,11 @@ Si una skill contradice el código instalado, manda el código: avisalo para cor
 - Antes de hacer un paso de control, comprobá que se pueda medir con esa máscara. Un paso que no se puede medir se saca del pipeline y se dice por qué.
 - Un proceso largo que no escribe nada nuevo hace mucho puede estar colgado: mirá la fecha del último resultado y la CPU de los trabajadores, buscados por su proceso padre (`ps --ppid`), no por el nombre del script.
 - Lo que aprendas de un método va al proyecto. Sólo lo general, probado en más de un proyecto, vuelve a la skill.
+
+## Datos del proyecto
+- Las métricas por célula y el Sholl se escriben en `data/processed/<preparado>/` con la corrida oficial, y se cargan a `data/astrocitos.sqlite` con `.venv/bin/python -m astrocitos.basedatos actualizar` (skill `base-de-datos`). Sin ese paso, la base y lo que reportan los demás quedan en la corrida anterior.
+- Una métrica nueva que tenga que quedar entra al esquema como migración en `basedatos.py`, con los mismos nombres que `inferencia.tablas()` y la unidad en el nombre, y con test. No dejes CSV sueltos con resultados.
+- Para leer, abrí la base en sólo lectura. No la edites a mano. Las salidas de calibración no se cargan.
 
 ## Reglas
 - Sin p-valores con organelos o vóxeles como réplicas.

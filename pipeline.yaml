@@ -164,7 +164,8 @@ graph:
       control:
         status: sin control
         detail: >-
-          Sin revisión de candidatos ni ciego a la condición. En los CSV de data/processed
+          Lo controla la revisión a ciegas del 100 % de los seleccionados (t_validacion), en curso.
+          No se revisan los excluidos. En los CSV de data/processed
           (sin params.json que diga con qué corrió): 14116 núcleos y 1636 candidatos en 44
           preparados; el candidato más cercano a un borde está a 40,01 µm, coherente con 40.
     - id: m_cand
@@ -308,6 +309,74 @@ graph:
           mismo radio máximo de Sholl.
     - {id: d_sholl, type: dato, label: sholl_2d_native.csv, detail: "label, radius_um, intersections; igual a sholl_2d.csv"}
     - {id: d_sholl_sum, type: dato, label: sholl_summary.csv, detail: "critical_radius_um, peak_intersections, auc por célula"}
+    - id: t_basedatos
+      type: herramienta
+      label: Carga a la base SQLite (python -m astrocitos.basedatos actualizar)
+      detail: >-
+        basedatos.actualizar. Calcula la huella de las entradas (inferencia.huella(): lista de
+        preparados y contenido de skeletons/summary.csv, sholl_summary.csv,
+        03_nucleus_metrics.csv y sholl_2d_native.csv); si cambió, registra una corrida en
+        corridas (huella, config/parametros.json, commit y versión) y recarga animales,
+        preparados, celulas y sholl. Las células conservan su id por (preparado, label) y las
+        que salen quedan con vigente = 0. También importa los espejos de data/validacion.
+        Idempotente; se corre después de cada corrida oficial. Los análisis de la app todavía
+        leen los CSV de data/processed; la base es la copia que se consulta y se cita.
+      agent: quantification
+      skills: [base-de-datos]
+      needs: []
+      params:
+        - --forzar (recargar aunque la huella no haya cambiado)
+        - --sin-corrida (sólo importar validaciones)
+      control:
+        status: parcial
+        detail: >-
+          tests/test_basedatos.py. La huella y el commit quedan en corridas: la corrida 1
+          tiene 1328 células y su commit lleva +cambios (había cambios sin commitear en src).
+    - {id: d_base, type: dato, label: data/astrocitos.sqlite, detail: "Base única, versionada en git. Derivado: animales, preparados, corridas, celulas, sholl. Fuente de verdad: validaciones, validacion_celulas, decisiones, revision_especialista"}
+    - id: t_validacion
+      type: herramienta
+      label: Revisión manual a ciegas del 100 % de los seleccionados (página Validación)
+      detail: >-
+        validacion.crear_muestra con n = N: censo de los 1328 astrocitos finales, con código
+        (V0001…) y orden al azar con semilla. Quien revisa ve tres paneles de 60 µm (GFAP,
+        DAPI + GFAP, y el esqueleto con los círculos de Sholl) y la curva de Sholl, sin grupo,
+        animal ni preparado, y decide astrocito, no_astrocito o no_se (validacion.decidir). Se
+        valida lo que el método eligió: los descartados no se revisan, así que no se estima
+        sensibilidad. Las decisiones van a decisiones (fuente de verdad) y al espejo
+        data/validacion/<id>/decisiones.csv.
+      agent: app
+      skills: [base-de-datos]
+      needs: []
+      params:
+        - revisor
+        - validación (2026-12-22_todas_s20261222, censo)
+      control:
+        status: parcial
+        detail: >-
+          Es el control de la selección (t_filtro y t_tamano). En la base hay 10 de 1328
+          decididas, del revisor PRUEBA: la revisión no empezó. Resultado: confirmadas por
+          grupo y por animal, con los no_se aparte; con censo no hay incertidumbre de
+          muestreo sobre el conjunto medido.
+    - {id: d_decisiones, type: dato, label: Decisiones de la revisión (tabla decisiones), detail: "Historial completo; vale la última por (validación, código, revisor), vista decisiones_vigentes"}
+    - id: t_especialista
+      type: herramienta
+      label: Revisión de la especialista sobre el informe PDF
+      detail: >-
+        python -m astrocitos.informe_validacion <validación> <revisor> escribe
+        data/validacion/<id>/informe_<revisor>.pdf: resumen, decisión por código y la imagen de
+        cada célula, sin grupo ni animal. La especialista (Soledad) devuelve por código los
+        desacuerdos, que se cargan con basedatos.guardar_decisiones(...,
+        tabla="revision_especialista"). Un código que no comenta cuenta como acuerdo.
+      agent: biostatistics
+      skills: [base-de-datos]
+      needs: []
+      params:
+        - revisor del informe
+      control:
+        status: sin control
+        detail: >-
+          Planificado: depende de que termine t_validacion. revision_especialista está vacía.
+    - {id: d_revision, type: dato, label: Revisión de la especialista (tabla revision_especialista), detail: "Desacuerdos por código; vista revision_especialista_vigente"}
     - id: t_union
       type: herramienta
       label: Fusión por célula y media por carpeta (página 06)
@@ -452,6 +521,19 @@ graph:
     - {from: d_celula, to: t_pca}
     - {from: d_carpeta, to: t_pca}
     - {from: t_pca, to: d_pca}
+    - {from: d_skel, to: t_basedatos}
+    - {from: d_sholl, to: t_basedatos}
+    - {from: d_sholl_sum, to: t_basedatos}
+    - {from: d_nucmet, to: t_basedatos}
+    - {from: calib, to: t_basedatos}
+    - {from: t_basedatos, to: d_base}
+    - {from: d_base, to: t_validacion}
+    - {from: tif, to: t_validacion}
+    - {from: m_esq, to: t_validacion}
+    - {from: t_validacion, to: d_decisiones}
+    - {from: d_decisiones, to: t_especialista}
+    - {from: d_base, to: t_especialista}
+    - {from: t_especialista, to: d_revision}
 measures:
   - {name: Volumen nuclear, from: [m_nuc, d_nucmet], description: "nucleus_volume_um3: vóxeles de Cellpose × z·y·x, en µm³"}
   - {name: Circularidad nuclear, from: [d_nucmet], description: "nucleus_sphericity: 4π·área/perímetro² de la MIP del núcleo, en 2D y tope 1, aunque se llame esfericidad"}
@@ -469,6 +551,7 @@ measures:
   - {name: Pico de intersecciones, from: [d_sholl_sum], description: "peak_intersections: máximo muestreado de N(r)"}
   - {name: Radio del pico, from: [d_sholl_sum], description: "critical_radius_um: r del máximo muestreado, sin ajuste de polinomio"}
   - {name: Área bajo la curva de Sholl, from: [d_sholl_sum], description: "auc: integral trapezoidal de N(r) de 0 a 25 µm. En la página 06 también se recalcula por carpeta sobre la curva media"}
+  - {name: Confirmadas por la revisión, from: [d_decisiones, d_revision], description: "Células de las 1328 seleccionadas que la revisión a ciegas confirma como astrocito, por grupo y animal, con no_se aparte y los desacuerdos de la especialista. Es un censo, no una muestra"}
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
   - {agent: methods-evidence-reviewer, when: antes de ejecutar y al cambiar un método, checks: "Que cada paso sea riguroso según la literatura, con fuentes verificadas"}
@@ -480,7 +563,7 @@ missing_controls:
   - "Registro de parámetros por corrida: el README menciona params.json por preparado, pero el código no lo escribe"
   - "Qué planos eligió preprocess_z_stacks.py en cada stack, y si se puede elegir sin mirar GFAP"
   - "Núcleos: comparar Cellpose contra una anotación, y decidir la anisotropía Z, que hoy no se pasa"
-  - "Candidatos: revisión de una muestra, a ciegas de la condición, informando el rechazo por grupo"
+  - "Candidatos: terminar la revisión a ciegas del 100 % de los seleccionados (t_validacion) y la de la especialista, e informar la confirmación por grupo y animal"
   - "Máscara de GFAP y esqueleto: un fantoma o un trazado de referencia; el Otsu por dominio no está comprobado"
   - "Sholl: comparar con SNT o el plugin de Fiji en algunas células"
   - "Estadística de la página 06: la revisa biostatistics"
