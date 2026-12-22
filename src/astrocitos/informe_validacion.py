@@ -215,8 +215,9 @@ def generar(muestra_id: str, revisor: str | None = None, destino: Path | None = 
     notas = [
         "Aceptadas / decididas = aceptadas / (aceptadas + rechazadas). Las que no se pudieron decidir no entran; si todas fueran "
         f"rechazadas, serían {pct(t['precision_si_no_se_es_falso'])}, y si todas fueran astrocitos, {pct(t['precision_si_no_se_es_verdadero'])}.",
-        (("Como se revisan todas las células seleccionadas, al terminar los números describen exactamente el conjunto medido: "
-          "no hay incertidumbre de muestreo ni intervalos.") if censo else "Intervalos de Clopper-Pearson (exactos)."),
+        ((("Como se revisaron todas las células seleccionadas, los números describen exactamente el conjunto medido: "
+           if completa else "Como se revisan todas las células seleccionadas, al terminar los números describen exactamente el conjunto medido: ")
+          + "no hay incertidumbre de muestreo ni intervalos.") if censo else "Intervalos de Clopper-Pearson (exactos)."),
         "Los resultados por grupo y por animal no están en este informe, para que la revisión de la especialista sea a ciegas; "
         "están en la base de datos del proyecto.",
     ]
